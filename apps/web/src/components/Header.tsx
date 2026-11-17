@@ -4,7 +4,7 @@ import { MenuIcon } from "./Icons";
 interface Props {
   number: number | null;
   onMenu: () => void;
-  round?: { current: number; total: number; score: number } | null;
+  round?: { current: number; total: number; score: number; label?: string } | null;
 }
 
 export function Header({ number, onMenu, round }: Props) {
@@ -30,7 +30,7 @@ export function Header({ number, onMenu, round }: Props) {
         {round ? (
           <>
             <span>
-              Round <span className="text-text">{round.current}</span> / {round.total}
+              {round.label ?? "Round"} <span className="text-text">{round.current}</span> / {round.total}
             </span>
             <span>
               Score <span className="text-text" data-testid="running-score">{round.score}</span>

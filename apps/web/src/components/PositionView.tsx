@@ -4,7 +4,7 @@ import { useMediaQuery } from "../lib/hooks";
 import { Board } from "./Board";
 import { EvalBar } from "./EvalBar";
 import { GuessInput } from "./GuessInput";
-import { FlipIcon } from "./Icons";
+import { ChevronLeft, ChevronRight, FlipIcon } from "./Icons";
 import { buildLine } from "./LineViewer";
 import { RevealPanel } from "./RevealPanel";
 
@@ -21,10 +21,12 @@ interface Props {
   submitError?: boolean;
   locked?: boolean;
   review?: boolean;
+  /** Review mode: step to the previous/next position without going back to results. */
+  reviewNav?: { onPrev: (() => void) | null; onNext: (() => void) | null } | null;
 }
 
 export function PositionView(props: Props) {
-  const { position, engine, result, draftCp, onDraft, onSubmit, onNext, nextLabel, submitting, submitError, locked, review } = props;
+  const { position, engine, result, draftCp, onDraft, onSubmit, onNext, nextLabel, submitting, submitError, locked, review, reviewNav } = props;
   const sideToMove = position.sideToMove === "w" ? "white" : "black";
   const [orientation, setOrientation] = useState<"white" | "black">(sideToMove);
   const [ply, setPly] = useState(0);
@@ -46,6 +48,13 @@ export function PositionView(props: Props) {
         if (revealed) onNext();
         else onSubmit();
       }
+      if (reviewNav && !inField && !e.repeat && (e.key === "[" || e.key === "]")) {
+        const go = e.key === "[" ? reviewNav.onPrev : reviewNav.onNext;
+        if (go) {
+          e.preventDefault();
+          go();
+        }
+      }
       if (revealed && !inField && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault();
         setPly((p) => (e.key === "ArrowLeft" ? Math.max(0, p - 1) : Math.min(maxPly, p + 1)));
@@ -53,9 +62,46 @@ export function PositionView(props: Props) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [revealed, onNext, onSubmit, maxPly]);
+  }, [revealed, onNext, onSubmit, maxPly, reviewNav]);
 
-  const actionButton = revealed ? (
+  const navBtn =
+    "flex h-12 shrink-0 items-center justify-center gap-1 rounded-lg border border-border bg-panel px-3 text-sm font-semibold text-text/90 transition-colors hover:border-faint disabled:opacity-35 disabled:hover:border-border";
+  const actionButton = reviewNav ? (
+    <div className="flex w-full gap-1.5 lg:w-auto">
+      <button
+        type="button"
+        onClick={reviewNav.onPrev ?? undefined}
+        disabled={!reviewNav.onPrev}
+        data-testid="review-prev"
+        aria-label="Previous position ([)"
+        title="Previous position ( [ )"
+        className={navBtn}
+      >
+        <ChevronLeft />
+        <span className="hidden sm:inline">Prev</span>
+      </button>
+      <button
+        type="button"
+        onClick={onNext}
+        data-testid="next"
+        className="h-12 flex-1 rounded-lg bg-accent px-4 text-base font-bold text-accent-ink shadow-[0_6px_24px_-8px_rgba(61,220,132,0.6)] transition hover:bg-accent-strong active:scale-[0.99] lg:flex-none"
+      >
+        {nextLabel}
+      </button>
+      <button
+        type="button"
+        onClick={reviewNav.onNext ?? undefined}
+        disabled={!reviewNav.onNext}
+        data-testid="review-next"
+        aria-label="Next position (])"
+        title="Next position ( ] )"
+        className={navBtn}
+      >
+        <span className="hidden sm:inline">Next</span>
+        <ChevronRight />
+      </button>
+    </div>
+  ) : revealed ? (
     <button
       type="button"
       onClick={onNext}

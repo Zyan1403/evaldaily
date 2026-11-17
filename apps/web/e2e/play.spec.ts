@@ -30,6 +30,21 @@ test("plays a full day and shares the result", async ({ page, context, browserNa
   await expect(page.getByTestId("total")).toHaveText(String(total), { timeout: 3000 });
   await expect(page.getByTestId("percentile")).toContainText("You beat");
 
+  // Review: open position 1, step through all five without leaving, then go back
+  await page.getByTestId("results").getByRole("button", { name: /^Position 1:/ }).click();
+  await expect(page.getByText("Review 1 / 5", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("review-prev")).toBeDisabled();
+  for (let i = 2; i <= 5; i++) {
+    await page.getByTestId("review-next").click();
+    await expect(page.getByText(`Review ${i} / 5`, { exact: false })).toBeVisible();
+    await expect(page.getByTestId("answer")).toHaveText(/[+−]?\d+\.\d/);
+  }
+  await expect(page.getByTestId("review-next")).toBeDisabled();
+  await page.getByTestId("review-prev").click();
+  await expect(page.getByText("Review 4 / 5", { exact: false })).toBeVisible();
+  await page.getByTestId("next").click(); // "Back to results"
+  await expect(page.getByTestId("results")).toBeVisible();
+
   // Refresh: still on the results screen
   await page.reload();
   await expect(page.getByTestId("results")).toBeVisible();

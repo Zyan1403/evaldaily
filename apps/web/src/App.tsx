@@ -58,7 +58,7 @@ export function App() {
   const runningScore = record.results.reduce((a, r) => a + r.score, 0);
 
   let body: React.ReactNode;
-  let round: { current: number; total: number; score: number } | null = null;
+  let round: { current: number; total: number; score: number; label?: string } | null = null;
 
   if (status === "loading") body = <LoadingSkeleton />;
   else if (status === "error")
@@ -73,7 +73,7 @@ export function App() {
   else if (reviewIndex !== null) {
     const pos = daily.positions[reviewIndex]!;
     const result = record.results.find((r) => r.positionId === pos.id) ?? null;
-    round = { current: reviewIndex + 1, total, score: runningScore };
+    round = { current: reviewIndex + 1, total, score: runningScore, label: "Review" };
     body = (
       <PositionView
         key={`review-${pos.id}`}
@@ -87,6 +87,10 @@ export function App() {
         nextLabel="Back to results"
         locked
         review
+        reviewNav={{
+          onPrev: reviewIndex > 0 ? () => g.openReview(reviewIndex - 1) : null,
+          onNext: reviewIndex < record.results.length - 1 ? () => g.openReview(reviewIndex + 1) : null,
+        }}
       />
     );
   } else if (view === "results") {
