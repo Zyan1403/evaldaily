@@ -1,0 +1,61 @@
+# eval.io position pipeline: every tweakable selection metric lives here.
+# Override per run with --profile (see `profiles` at the bottom) or CLI flags.
+
+engine:
+  binary: /usr/local/bin/stockfish
+  expected_name: "Stockfish 18"   # the run aborts if the binary reports anything else
+  threads: 1                      # 1 thread + fixed nodes = reproducible evals
+  hash_mb: 256
+  quick_depth: 14                 # cheap filter pass on every candidate
+  final_nodes: 20000000           # final pass on chosen positions
+  stability_fraction: 0.25        # eval at 25% of the node limit ...
+  stability_max_cp: 40            # ... must be within 0.4 pawns of the final eval
+  pv_plies: 10
+  workers: 4                      # parallel engine processes (each single-threaded)
+
+source:
+  # Lichess monthly dump, streamed. {month} defaults to the puzzle month minus `month_offset`.
+  url_template: "https://database.lichess.org/standard/lichess_db_standard_rated_{month}.pgn.zst"
+  month: null                     # e.g. "2026-08" to pin it; null = puzzle month - month_offset
+  month_offset: 3
+  rated_only: true
+  speeds: [Rapid, Classical]      # from the Event header; no bullet or blitz
+  min_elo: 1800                   # both players
+  min_plies: 30
+  max_games_scanned: 5000000      # safety stop
+
+sampling:
+  positions_per_game: [1, 2]      # pick 1 or 2 positions from each accepted game
+  min_ply: 12                     # never the start of a game (after move 6)
+  skip_in_check: true
+  skip_pending_recapture: true    # last move was a capture and the best reply recaptures there
+  candidates_per_phase:           # stop streaming once every phase has this many
+    opening: 500
+    middlegame: 900
+    endgame: 500
+
+phase:
+  opening_max_fullmove: 14
+  opening_min_nonpawn_material: 25   # per side, out of 31 (few or no exchanges)
+  endgame_max_pieces: 6              # non-pawn, non-king pieces on the board in total
+
+filters:
+  max_abs_eval_pawns: 6.0
+  reject_mate: true                  # any mate score at any stage
+
+selection:
+  seed: 2026
+  day_slots: [opening, middlegame, endgame, any, any]   # shuffled after picking
+  surprise_weight: 0.3               # prefer positions where |eval - material| is large ...
+  surprise_cap_pawns: 3.0            # ... counting surprise up to this many pawns
+  require_mixed_signs: true          # not all 5 evals the same sign
+  small_eval_pawns: 0.6              # at least one |eval| below this
+  big_eval_pawns: 3.0                # at most `max_big_evals` above this
+  max_big_evals: 2
+  prefetch_batch: 24                 # final-pass positions analysed ahead in parallel
+
+profiles:
+  # Fast, low-depth run for the committed dev fixture. Answers here are fine to commit.
+  dev:
+    engine: { quick_depth: 10, final_nodes: 300000 }
+    sampling: { candidates_per_phase: { opening: 120, middlegame: 220, endgame: 120 } }

@@ -52,6 +52,7 @@ services:
     volumes:
       - ./pipeline:/pipeline
       - ./apps/api/fixtures:/fixtures
+      - ./site.config.ts:/site.config.ts:ro
     working_dir: /pipeline
 
 volumes:

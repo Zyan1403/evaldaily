@@ -16,3 +16,4 @@ __pycache__/
 pipeline/output/
 pipeline/cache/
 .DS_Store
+apps/api/fixtures/*-preview.html

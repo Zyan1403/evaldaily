@@ -1,7 +1,7 @@
 # eval.io task runner. Run from the repo root (WSL2 shell or Git Bash).
 MONTH ?=
 
-.PHONY: dev down test test-e2e typecheck lint generate preview seed-local seed-remote deploy
+.PHONY: dev down test test-e2e typecheck lint generate preview fixture seed-local seed-remote deploy
 
 dev:            ## start web (:5173) + api (:8787) in Docker
 	docker compose up --build
@@ -21,11 +21,14 @@ typecheck:
 
 lint: typecheck
 
-generate:       ## make generate MONTH=2026-12   (M2)
+generate:       ## make generate MONTH=2026-12  -> pipeline/output/2026-12.{json,sql} + preview (1-3 h, resumable)
 	docker compose run --rm pipeline generate --month $(MONTH)
 
-preview:        ## make preview MONTH=2026-12    (M2)
+preview:        ## make preview MONTH=2026-12   -> pipeline/output/2026-12-preview.html
 	docker compose run --rm pipeline preview --month $(MONTH)
+
+fixture:        ## make fixture MONTH=2026-12   -> low-depth dev fixture in apps/api/fixtures (minutes)
+	docker compose run --rm pipeline generate --month $(MONTH) --profile dev --out /fixtures --dev-day /fixtures/dev-day.json
 
 seed-local:     ## make seed-local MONTH=2026-12 (M3)
 	cd apps/api && pnpm exec wrangler d1 execute DB --local --file ../../pipeline/output/$(MONTH).sql
