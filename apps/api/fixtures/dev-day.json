@@ -1,0 +1,201 @@
+{
+  "_note": "DEV FIXTURE. Hand-authored positions with approximate evals (NOT engine output). Lines are legal (checked with chess.js). Replaced by pipeline output in M2.",
+  "engine": "Stockfish 18",
+  "engineSettings": {
+    "nodes": 0,
+    "threads": 1,
+    "note": "mock"
+  },
+  "positions": [
+    {
+      "slot": 1,
+      "phase": "middlegame",
+      "fen": "r1bqk2r/p4pp1/2pb1n1p/n3N3/4p3/8/PPPPBPPP/RNBQK2R w KQkq - 2 11",
+      "sideToMove": "w",
+      "moveNumber": 11,
+      "evalCp": -150,
+      "pvUci": [
+        "f2f4",
+        "e4f3",
+        "e5f3",
+        "e8g8",
+        "d2d4",
+        "c6c5",
+        "e1g1",
+        "f8e8",
+        "b1c3",
+        "c8b7"
+      ],
+      "pvSan": [
+        "f4",
+        "exf3",
+        "Nxf3",
+        "O-O",
+        "d4",
+        "c5",
+        "O-O",
+        "Re8",
+        "Nc3",
+        "Bb7"
+      ],
+      "depth": 0,
+      "sourceGame": {
+        "url": "https://lichess.org/",
+        "whiteElo": 1902,
+        "blackElo": 1955
+      }
+    },
+    {
+      "slot": 2,
+      "phase": "opening",
+      "fen": "r1bq1rk1/2p1bppp/p1np1n2/1p2p3/4P3/1BP2N2/PP1P1PPP/RNBQR1K1 w - - 1 9",
+      "sideToMove": "w",
+      "moveNumber": 9,
+      "evalCp": 30,
+      "pvUci": [
+        "h2h3",
+        "c6a5",
+        "b3c2",
+        "c7c5",
+        "d2d4",
+        "d8c7",
+        "b1d2",
+        "c5d4",
+        "c3d4",
+        "a5c6"
+      ],
+      "pvSan": [
+        "h3",
+        "Na5",
+        "Bc2",
+        "c5",
+        "d4",
+        "Qc7",
+        "Nbd2",
+        "cxd4",
+        "cxd4",
+        "Nc6"
+      ],
+      "depth": 0,
+      "sourceGame": {
+        "url": "https://lichess.org/",
+        "whiteElo": 2141,
+        "blackElo": 2087
+      }
+    },
+    {
+      "slot": 3,
+      "phase": "endgame",
+      "fen": "8/5pk1/6p1/P6p/r6P/6P1/5PK1/R7 b - - 0 45",
+      "sideToMove": "b",
+      "moveNumber": 45,
+      "evalCp": 70,
+      "pvUci": [
+        "g7f6",
+        "a5a6",
+        "f6e7",
+        "a6a7",
+        "e7d7",
+        "g2f3",
+        "d7c7",
+        "f3e3",
+        "a4a3",
+        "e3f4"
+      ],
+      "pvSan": [
+        "Kf6",
+        "a6",
+        "Ke7",
+        "a7",
+        "Kd7",
+        "Kf3",
+        "Kc7",
+        "Ke3",
+        "Ra3+",
+        "Kf4"
+      ],
+      "depth": 0,
+      "sourceGame": {
+        "url": "https://lichess.org/",
+        "whiteElo": 2033,
+        "blackElo": 2010
+      }
+    },
+    {
+      "slot": 4,
+      "phase": "middlegame",
+      "fen": "r1bq1bk1/pp3r2/3p1nn1/1N1Pp1pp/PP2Pp2/5P2/2Q1BBPP/R3NRK1 w - - 0 19",
+      "sideToMove": "w",
+      "moveNumber": 19,
+      "evalCp": 260,
+      "pvUci": [
+        "a4a5",
+        "g5g4",
+        "b5c7",
+        "c8d7",
+        "c2b3",
+        "f7g7",
+        "a5a6",
+        "b7a6",
+        "a1a6",
+        "g4g3"
+      ],
+      "pvSan": [
+        "a5",
+        "g4",
+        "Nc7",
+        "Bd7",
+        "Qb3",
+        "Rg7",
+        "a6",
+        "bxa6",
+        "Rxa6",
+        "g3"
+      ],
+      "depth": 0,
+      "sourceGame": {
+        "url": "https://lichess.org/",
+        "whiteElo": 2302,
+        "blackElo": 2251
+      }
+    },
+    {
+      "slot": 5,
+      "phase": "opening",
+      "fen": "rn1qkb1r/1p3ppp/p2pbn2/4p3/4P3/1NN1BP2/PPP3PP/R2QKB1R b KQkq - 0 8",
+      "sideToMove": "b",
+      "moveNumber": 8,
+      "evalCp": 20,
+      "pvUci": [
+        "f8e7",
+        "d1d2",
+        "e8g8",
+        "e1c1",
+        "b8d7",
+        "g2g4",
+        "b7b5",
+        "g4g5",
+        "b5b4",
+        "c3e2"
+      ],
+      "pvSan": [
+        "Be7",
+        "Qd2",
+        "O-O",
+        "O-O-O",
+        "Nbd7",
+        "g4",
+        "b5",
+        "g5",
+        "b4",
+        "Ne2"
+      ],
+      "depth": 0,
+      "sourceGame": {
+        "url": "https://lichess.org/",
+        "whiteElo": 1984,
+        "blackElo": 2210
+      }
+    }
+  ]
+}

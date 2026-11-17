@@ -1,0 +1,38 @@
+# eval.io task runner. Run from the repo root (WSL2 shell or Git Bash).
+MONTH ?=
+
+.PHONY: dev down test test-e2e typecheck lint generate preview seed-local seed-remote deploy
+
+dev:            ## start web (:5173) + api (:8787) in Docker
+	docker compose up --build
+
+down:
+	docker compose down
+
+test:           ## unit + api tests (JS) and pipeline tests (Docker)
+	pnpm -r test
+	docker compose run --rm --entrypoint pytest pipeline -q
+
+test-e2e:       ## Playwright, desktop + mobile, against the dev fixture
+	pnpm --filter @evalio/web e2e
+
+typecheck:
+	pnpm -r typecheck
+
+lint: typecheck
+
+generate:       ## make generate MONTH=2026-12   (M2)
+	docker compose run --rm pipeline generate --month $(MONTH)
+
+preview:        ## make preview MONTH=2026-12    (M2)
+	docker compose run --rm pipeline preview --month $(MONTH)
+
+seed-local:     ## make seed-local MONTH=2026-12 (M3)
+	cd apps/api && pnpm exec wrangler d1 execute DB --local --file ../../pipeline/output/$(MONTH).sql
+
+seed-remote:    ## make seed-remote MONTH=2026-12 (M5)
+	cd apps/api && pnpm exec wrangler d1 execute DB --remote --file ../../pipeline/output/$(MONTH).sql
+
+deploy:         ## build the web app and deploy the Worker (M5)
+	pnpm --filter @evalio/web build
+	cd apps/api && pnpm exec wrangler d1 migrations apply DB --remote && pnpm exec wrangler deploy

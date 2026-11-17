@@ -1,0 +1,87 @@
+import { useMemo, useState, type CSSProperties } from "react";
+import { Chessboard } from "react-chessboard";
+
+interface Props {
+  id: string;
+  fen: string;
+  orientation: "white" | "black";
+  lastMove?: { from: string; to: string } | null;
+}
+
+const LIGHT = "#cdd5c8";
+const DARK = "#6a8a6c";
+
+const HIGHLIGHT: CSSProperties = { boxShadow: "inset 0 0 0 100px rgba(235, 97, 80, 0.55)" };
+const LAST_MOVE: CSSProperties = { boxShadow: "inset 0 0 0 100px rgba(61, 220, 132, 0.32)" };
+
+/**
+ * Static board. Right-drag draws arrows (built in), right-click highlights squares,
+ * left-click clears both. Remount with a new `key` to clear on position change.
+ */
+export function Board({ id, fen, orientation, lastMove }: Props) {
+  const [highlights, setHighlights] = useState<Set<string>>(() => new Set());
+
+  const squareStyles = useMemo(() => {
+    const s: Record<string, CSSProperties> = {};
+    if (lastMove) {
+      s[lastMove.from] = LAST_MOVE;
+      s[lastMove.to] = LAST_MOVE;
+    }
+    for (const sq of highlights) s[sq] = HIGHLIGHT;
+    return s;
+  }, [highlights, lastMove]);
+
+  return (
+    <div
+      className="h-full w-full overflow-hidden rounded-[5px] ring-1 ring-border"
+      onContextMenu={(e) => e.preventDefault()}
+      data-testid="board"
+    >
+      <Chessboard
+        options={{
+          id: `board-${id}`,
+          position: fen,
+          boardOrientation: orientation,
+          allowDragging: false,
+          allowDrawingArrows: true,
+          showAnimations: true,
+          animationDurationInMs: 180,
+          lightSquareStyle: { backgroundColor: LIGHT },
+          darkSquareStyle: { backgroundColor: DARK },
+          lightSquareNotationStyle: { color: DARK, fontWeight: 600 },
+          darkSquareNotationStyle: { color: LIGHT, fontWeight: 600 },
+          alphaNotationStyle: { fontSize: "clamp(8px, 1.6vmin, 12px)", position: "absolute", bottom: 1, right: 3, userSelect: "none" },
+          numericNotationStyle: { fontSize: "clamp(8px, 1.6vmin, 12px)", position: "absolute", top: 1, left: 3, userSelect: "none" },
+          arrowOptions: {
+            colors: {
+              default: "#3ddc84",
+              shift: "#eb6150",
+              ctrl: "#4aa3ff",
+              alt: "#f5b84b",
+              meta: "#4aa3ff",
+            },
+            color: "#3ddc84",
+            secondaryColor: "#eb6150",
+            tertiaryColor: "#4aa3ff",
+            arrowLengthReducerDenominator: 8,
+            sameTargetArrowLengthReducerDenominator: 4,
+            arrowWidthDenominator: 5,
+            activeArrowWidthMultiplier: 0.9,
+            opacity: 0.75,
+            activeOpacity: 0.5,
+            arrowStartOffset: 0,
+          },
+          squareStyles,
+          onSquareRightClick: ({ square }) =>
+            setHighlights((h) => {
+              const n = new Set(h);
+              if (n.has(square)) n.delete(square);
+              else n.add(square);
+              return n;
+            }),
+          onSquareClick: () => setHighlights((h) => (h.size ? new Set() : h)),
+        }}
+      />
+    </div>
+  );
+}

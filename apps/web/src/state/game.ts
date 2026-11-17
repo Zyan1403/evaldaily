@@ -1,0 +1,172 @@
+import { create } from "zustand";
+import { normalizeGuessCp, type DailyResponse, type GuessResult } from "@evalio/shared";
+import { getApi } from "../lib/api";
+import { clearRecord, emptyRecord, getDeviceId, loadRecord, saveRecord, type DayRecord } from "../lib/storage";
+
+export type Status = "loading" | "error" | "missing" | "ready";
+
+interface GameState {
+  status: Status;
+  date: string;
+  daily: DailyResponse | null;
+  record: DayRecord;
+  drafts: Record<string, number>;
+  submitting: boolean;
+  submitError: boolean;
+  view: "play" | "results";
+  reviewIndex: number | null;
+  toast: { id: number; text: string } | null;
+
+  load(date: string): Promise<void>;
+  setDraft(positionId: string, cp: number): void;
+  submit(): Promise<void>;
+  next(): void;
+  openReview(i: number): void;
+  closeReview(): void;
+  showToast(text: string): void;
+  resetDay(): Promise<void>;
+}
+
+const NUM_POSITIONS = 5;
+
+function finalize(record: DayRecord, result: GuessResult, count: number): DayRecord {
+  const results = [...record.results.filter((r) => r.positionId !== result.positionId), result];
+  const completed = results.length >= count;
+  return {
+    ...record,
+    results,
+    pending: null,
+    phase: "reveal",
+    completed,
+    dailyTotal: completed ? (result.dailyTotal ?? results.reduce((a, r) => a + r.score, 0)) : null,
+    percentile: completed ? (result.percentile ?? record.percentile) : null,
+  };
+}
+
+export const useGame = create<GameState>((set, get) => ({
+  status: "loading",
+  date: "",
+  daily: null,
+  record: emptyRecord(""),
+  drafts: {},
+  submitting: false,
+  submitError: false,
+  view: "play",
+  reviewIndex: null,
+  toast: null,
+
+  async load(date) {
+    set({ status: "loading", date, submitError: false, reviewIndex: null });
+    let daily: DailyResponse | null;
+    try {
+      const api = await getApi();
+      daily = await api.getDaily(date);
+    } catch {
+      set({ status: "error" });
+      return;
+    }
+    if (!daily || daily.positions.length === 0) {
+      set({ status: "missing", daily: null });
+      return;
+    }
+    daily.positions.sort((a, b) => a.slot - b.slot);
+    let record = loadRecord(date) ?? emptyRecord(date);
+
+    // Lost localStorage? Rebuild from the server if it knows this device.
+    if (record.results.length === 0 && !record.pending) {
+      try {
+        const api = await getApi();
+        const summary = await api.getSummary(date, getDeviceId());
+        if (summary && summary.results.length > 0) {
+          const results = summary.results;
+          const completed = results.length >= daily.positions.length;
+          record = {
+            ...record,
+            results,
+            cursor: Math.min(results.length, daily.positions.length - 1),
+            phase: completed ? "reveal" : "guess",
+            completed,
+            dailyTotal: summary.dailyTotal,
+            percentile: summary.percentile,
+          };
+          saveRecord(record);
+        }
+      } catch {
+        /* non-fatal */
+      }
+    }
+
+    const drafts: Record<string, number> = {};
+    if (record.pending) drafts[record.pending.positionId] = record.pending.guessCp;
+    set({
+      status: "ready",
+      daily,
+      record,
+      drafts,
+      view: record.completed ? "results" : "play",
+    });
+    if (record.pending) void get().submit();
+  },
+
+  setDraft(positionId, cp) {
+    const { record } = get();
+    if (record.pending || record.results.some((r) => r.positionId === positionId)) return;
+    set((s) => ({ drafts: { ...s.drafts, [positionId]: normalizeGuessCp(cp) } }));
+  },
+
+  async submit() {
+    const { daily, record, drafts, submitting } = get();
+    if (!daily || submitting || record.phase !== "guess") return;
+    const pos = daily.positions[record.cursor];
+    if (!pos) return;
+    const guessCp = record.pending?.positionId === pos.id ? record.pending.guessCp : normalizeGuessCp(drafts[pos.id] ?? 0);
+    const pendingRecord: DayRecord = { ...record, pending: { positionId: pos.id, guessCp } };
+    saveRecord(pendingRecord);
+    set({ record: pendingRecord, submitting: true, submitError: false });
+    try {
+      const api = await getApi();
+      const result = await api.postGuess({ positionId: pos.id, deviceId: getDeviceId(), guessCp });
+      const next = finalize(get().record, result, daily.positions.length);
+      saveRecord(next);
+      set({ record: next, submitting: false });
+    } catch {
+      set({ submitting: false, submitError: true });
+    }
+  },
+
+  next() {
+    const { record, daily } = get();
+    if (!daily || record.phase !== "reveal") return;
+    if (record.cursor >= daily.positions.length - 1) {
+      set({ view: "results" });
+      return;
+    }
+    const nextRecord: DayRecord = { ...record, cursor: record.cursor + 1, phase: "guess" };
+    saveRecord(nextRecord);
+    set({ record: nextRecord });
+  },
+
+  openReview(i) {
+    set({ reviewIndex: i });
+  },
+  closeReview() {
+    set({ reviewIndex: null, view: "results" });
+  },
+
+  showToast(text) {
+    set({ toast: { id: Date.now(), text } });
+  },
+
+  async resetDay() {
+    const { date } = get();
+    clearRecord(date);
+    if (import.meta.env.VITE_API_MODE === "mock") {
+      const m = await import("../lib/mockApi");
+      m.resetMockStore(date);
+    }
+    set({ drafts: {}, view: "play" });
+    await get().load(date);
+  },
+}));
+
+export { NUM_POSITIONS };

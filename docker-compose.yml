@@ -1,0 +1,63 @@
+# Local dev: `docker compose up` → web on :5173 (proxies /api) and api on :8787 with a local D1.
+x-node: &node
+  build: { context: ., dockerfile: Dockerfile.dev }
+  working_dir: /app
+  volumes:
+    - .:/app
+    - pnpm-store:/pnpm/store
+    - nm-root:/app/node_modules
+    - nm-web:/app/apps/web/node_modules
+    - nm-api:/app/apps/api/node_modules
+    - nm-shared:/app/packages/shared/node_modules
+  environment:
+    CHOKIDAR_USEPOLLING: "true"   # reliable file watching on Windows/WSL2 bind mounts
+    WATCHPACK_POLLING: "true"
+    WRANGLER_SEND_METRICS: "false"
+
+services:
+  install:
+    <<: *node
+    command: sh -c "pnpm config set store-dir /pnpm/store && pnpm install --frozen-lockfile"
+
+  api:
+    <<: *node
+    depends_on: { install: { condition: service_completed_successfully } }
+    command: pnpm --filter @evalio/api dev
+    ports: ["8787:8787"]
+    volumes:
+      - .:/app
+      - pnpm-store:/pnpm/store
+      - nm-root:/app/node_modules
+      - nm-web:/app/apps/web/node_modules
+      - nm-api:/app/apps/api/node_modules
+      - nm-shared:/app/packages/shared/node_modules
+      - d1-state:/app/apps/api/.wrangler   # local D1 persists here
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8787/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      retries: 30
+
+  web:
+    <<: *node
+    depends_on: { install: { condition: service_completed_successfully } }
+    command: pnpm --filter @evalio/web dev
+    ports: ["5173:5173"]
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      API_URL: http://api:8787
+
+  pipeline:
+    build: ./pipeline
+    profiles: ["tools"]          # not started by `up`; use `docker compose run --rm pipeline ...`
+    volumes:
+      - ./pipeline:/pipeline
+      - ./apps/api/fixtures:/fixtures
+    working_dir: /pipeline
+
+volumes:
+  pnpm-store:
+  nm-root:
+  nm-web:
+  nm-api:
+  nm-shared:
+  d1-state:

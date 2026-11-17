@@ -1,0 +1,12 @@
+// Single source of truth for site-wide settings. Imported by web and api.
+// Renaming the site or switching domains should only require edits here.
+export const site = {
+  name: "eval.io", // placeholder
+  url: "https://evalio.example", // placeholder until a domain is bought
+  launchDate: "2026-12-01", // puzzle #1
+  scoring: { scale: 20, emoji: { green: 90, yellow: 70, orange: 45, red: 15 } },
+  bar: { minP: 0.005, maxP: 0.995, typedMaxPawns: 99.9 },
+  averages: { minCount: 5 },
+} as const;
+
+export type SiteConfig = typeof site;
