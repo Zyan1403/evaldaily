@@ -96,6 +96,6 @@
 }
 @media (min-width: 1024px) {
   .board-size {
-    width: max(320px, min(640px, calc(100dvh - 14rem), calc(100vw - 44rem)));
+    width: max(320px, min(640px, calc(100dvh - 14rem), calc(100vw - 42rem)));
   }
 }

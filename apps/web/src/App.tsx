@@ -58,8 +58,7 @@ export function App() {
   const runningScore = record.results.reduce((a, r) => a + r.score, 0);
 
   let body: React.ReactNode;
-  let round: { current: number; total: number; score: number; label?: string } | null = null;
-
+  
   if (status === "loading") body = <LoadingSkeleton />;
   else if (status === "error")
     body = (
@@ -73,7 +72,6 @@ export function App() {
   else if (reviewIndex !== null) {
     const pos = daily.positions[reviewIndex]!;
     const result = record.results.find((r) => r.positionId === pos.id) ?? null;
-    round = { current: reviewIndex + 1, total, score: runningScore, label: "Review" };
     body = (
       <PositionView
         key={`review-${pos.id}`}
@@ -87,6 +85,7 @@ export function App() {
         nextLabel="Back to results"
         locked
         review
+        round={{ label: "Review", current: reviewIndex + 1, total, score: runningScore }}
         reviewNav={{
           onPrev: reviewIndex > 0 ? () => g.openReview(reviewIndex - 1) : null,
           onNext: reviewIndex < record.results.length - 1 ? () => g.openReview(reviewIndex + 1) : null,
@@ -112,7 +111,6 @@ export function App() {
     const pos = daily.positions[record.cursor]!;
     const result = record.results.find((r) => r.positionId === pos.id) ?? null;
     const pendingCp = record.pending?.positionId === pos.id ? record.pending.guessCp : null;
-    round = { current: record.cursor + 1, total, score: runningScore };
     body = (
       <PositionView
         key={pos.id}
@@ -124,6 +122,7 @@ export function App() {
         onSubmit={submit}
         onNext={next}
         nextLabel={record.cursor >= total - 1 ? "See results" : "Next"}
+        round={{ label: "Round", current: record.cursor + 1, total, score: runningScore }}
         submitting={g.submitting}
         submitError={g.submitError}
         locked={pendingCp !== null}
@@ -133,7 +132,7 @@ export function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header number={daily?.number ?? null} onMenu={() => setMenuOpen(true)} round={round} />
+      <Header number={daily?.number ?? null} onMenu={() => setMenuOpen(true)} />
       <main className="flex-1">{body}</main>
       <Menu
         open={menuOpen}

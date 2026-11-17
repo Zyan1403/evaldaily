@@ -22,11 +22,12 @@ interface Props {
   locked?: boolean;
   review?: boolean;
   /** Review mode: step to the previous/next position without going back to results. */
+  round: { label: string; current: number; total: number; score: number };
   reviewNav?: { onPrev: (() => void) | null; onNext: (() => void) | null } | null;
 }
 
 export function PositionView(props: Props) {
-  const { position, engine, result, draftCp, onDraft, onSubmit, onNext, nextLabel, submitting, submitError, locked, review, reviewNav } = props;
+  const { position, engine, result, draftCp, onDraft, onSubmit, onNext, nextLabel, submitting, submitError, locked, review, reviewNav, round } = props;
   const sideToMove = position.sideToMove === "w" ? "white" : "black";
   const [orientation, setOrientation] = useState<"white" | "black">(sideToMove);
   const [ply, setPly] = useState(0);
@@ -129,12 +130,12 @@ export function PositionView(props: Props) {
   );
 
   return (
-    <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-x-8 gap-y-4 px-3 pb-28 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8 lg:pb-8">
-      <div className="hidden lg:block" />
-
-      {/* Centre: bar + board + controls */}
+    // Desktop: bar + board + side panel are centred together as one block.
+    <div className="mx-auto flex w-full flex-col items-center gap-y-4 px-3 pb-28 lg:flex-row lg:items-stretch lg:justify-center lg:gap-x-10 lg:px-8 lg:pb-8">
+      {/* Bar + board + controls */}
       <section className="flex justify-center" aria-label={`Position ${position.slot}`}>
        <div className="flex w-fit flex-col">
+        <RoundBar round={round} />
         <div className="flex gap-2 lg:gap-3">
           <div className="w-6 shrink-0 lg:w-8">
             <EvalBar
@@ -183,7 +184,7 @@ export function PositionView(props: Props) {
       </section>
 
       {/* Right: blurb or reveal, action at the bottom */}
-      <aside className="flex w-full max-w-[560px] flex-col justify-self-center lg:w-[20rem] lg:max-w-none lg:justify-self-start">
+      <aside className="flex w-full max-w-[560px] flex-col lg:w-[20rem] lg:max-w-none lg:pt-12">
         <div className="flex-1">
           {result ? (
             <RevealPanel
@@ -212,6 +213,20 @@ export function PositionView(props: Props) {
           </div>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/** "ROUND 2 / 5   SCORE 171", centred over the bar + board. */
+function RoundBar({ round }: { round: Props["round"] }) {
+  return (
+    <div className="tnum flex h-10 items-center justify-center gap-8 pl-8 text-[11px] font-semibold tracking-[0.18em] text-muted uppercase lg:h-12 lg:pl-11">
+      <span>
+        {round.label} <span className="text-text">{round.current}</span> / {round.total}
+      </span>
+      <span>
+        Score <span className="text-text" data-testid="running-score">{round.score}</span>
+      </span>
     </div>
   );
 }

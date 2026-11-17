@@ -4,10 +4,9 @@ import { MenuIcon } from "./Icons";
 interface Props {
   number: number | null;
   onMenu: () => void;
-  round?: { current: number; total: number; score: number; label?: string } | null;
 }
 
-export function Header({ number, onMenu, round }: Props) {
+export function Header({ number, onMenu }: Props) {
   return (
     <header className="mx-auto w-full max-w-[1400px] px-3 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-8">
       <div className="relative flex h-14 items-center justify-center">
@@ -25,21 +24,7 @@ export function Header({ number, onMenu, round }: Props) {
           <MenuIcon />
         </button>
       </div>
-      <div className="mx-auto h-px max-w-xl bg-border" />
-      <div className="tnum flex h-10 items-center justify-center gap-8 text-[11px] font-semibold tracking-[0.18em] text-muted uppercase lg:h-12">
-        {round ? (
-          <>
-            <span>
-              {round.label ?? "Round"} <span className="text-text">{round.current}</span> / {round.total}
-            </span>
-            <span>
-              Score <span className="text-text" data-testid="running-score">{round.score}</span>
-            </span>
-          </>
-        ) : (
-          <span>&nbsp;</span>
-        )}
-      </div>
+      <div className="mx-auto mb-1 h-px max-w-xl bg-border" />
     </header>
   );
 }

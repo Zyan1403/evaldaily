@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 
 export function LoadingSkeleton() {
+  // Mirrors PositionView's layout so nothing shifts when the puzzle arrives.
   return (
-    <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-x-8 px-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8" aria-busy="true" aria-label="Loading">
-      <div className="hidden lg:block" />
-      <div className="flex flex-col items-center lg:items-stretch">
+    <div className="mx-auto flex w-full flex-col items-center gap-y-4 px-3 lg:flex-row lg:items-stretch lg:justify-center lg:gap-x-10 lg:px-8" aria-busy="true" aria-label="Loading">
+      <div className="flex w-fit flex-col">
+        <div className="h-10 lg:h-12" />
         <div className="flex gap-2 lg:gap-3">
           <div className="skeleton w-6 rounded-[5px] lg:w-8" />
           <div className="board-size skeleton aspect-square rounded-[5px]" />
@@ -14,7 +15,7 @@ export function LoadingSkeleton() {
           <div className="skeleton h-9 w-32 rounded-md" />
         </div>
       </div>
-      <div className="hidden lg:block" />
+      <div className="hidden lg:block lg:w-[20rem]" />
     </div>
   );
 }
