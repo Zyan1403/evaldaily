@@ -16,6 +16,7 @@ import {
   percentileFromHistogram,
   puzzleNumber,
   scoreGuess,
+  isWrongSide,
   shareText,
   site,
   winPct,
@@ -99,6 +100,18 @@ describe("scoring", () => {
       expect(s).toBeLessThanOrEqual(prev);
       prev = s;
     }
+  });
+
+  it("caps a wrong-side guess below yellow when the answer is clear", () => {
+    expect(scoreGuess(-30, 30)).toBe(69);
+    expect(scoreGuess(-50, 50)).toBe(69);
+    expect(scoreGuess(50, -50)).toBe(69);
+    expect(scoreGuess(-100, 100)).toBe(44); // already below the cap
+    expect(scoreGuess(-10, 10)).toBe(99); // answer within ±0.3: no side to get wrong
+    expect(scoreGuess(0, 50)).toBe(95); // 0.0 picks no side
+    expect(scoreGuess(150, 100)).toBe(95); // right side unaffected
+    expect(isWrongSide(-1, 30)).toBe(true);
+    expect(isWrongSide(-1, 29)).toBe(false);
   });
 
   it("+9 vs +10 beats +2 vs +1", () => {

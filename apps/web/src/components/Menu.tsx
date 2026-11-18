@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { site } from "@evalio/shared";
+import { formatPawns, site } from "@evalio/shared";
 import { CloseIcon } from "./Icons";
 
 interface Props {
@@ -80,7 +80,8 @@ export function Menu({ open, onClose, engine, dev }: Props) {
         <Section title="Scoring">
           <p>
             Each position scores up to 100. The gap is measured in winning chances, so being off by a pawn matters a lot in a
-            level position and very little when one side is already winning.
+            level position and very little when one side is already winning. Picking the wrong side scores at most{" "}
+            {e.yellow - 1} (🟧), unless the position is within ±{formatPawns(site.scoring.wrongSideMinCp)} of equal.
           </p>
           <ul className="tnum mt-2 grid grid-cols-2 gap-1 text-sm">
             <li>🟩 {e.green}–100</li>

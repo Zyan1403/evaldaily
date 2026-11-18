@@ -4,7 +4,12 @@ export const site = {
   name: "eval.io", // placeholder
   url: "https://evalio.example", // placeholder until a domain is bought
   launchDate: "2026-12-01", // puzzle #1
-  scoring: { scale: 20, emoji: { green: 90, yellow: 70, orange: 45, red: 15 } },
+  scoring: {
+    scale: 20,
+    emoji: { green: 90, yellow: 70, orange: 45, red: 15 },
+    // A guess on the other side of 0.0 scores at most 🟧 when the answer is at least this far from 0.
+    wrongSideMinCp: 30,
+  },
   bar: { minP: 0.005, maxP: 0.995, typedMaxPawns: 99.9 },
   averages: { minCount: 5 },
 } as const;
