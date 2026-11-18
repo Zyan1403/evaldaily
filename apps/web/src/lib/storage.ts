@@ -49,6 +49,15 @@ export function getDeviceId(): string {
   return id;
 }
 
+/** Dev "Reset this day" against the real API: become a new anonymous device (the server keeps the old guesses). */
+export function resetDeviceId() {
+  try {
+    localStorage.removeItem(DEVICE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function emptyRecord(date: string): DayRecord {
   return { date, results: [], cursor: 0, phase: "guess", pending: null, completed: false, dailyTotal: null, percentile: null };
 }

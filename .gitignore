@@ -9,6 +9,8 @@ test-results/
 .env
 .env.*
 !.env.example
+!apps/web/.env.development
+!apps/web/.env.e2e
 __pycache__/
 *.pyc
 .pytest_cache/

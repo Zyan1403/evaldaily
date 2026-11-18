@@ -176,7 +176,9 @@ def preview(args: argparse.Namespace) -> None:
     data = json.loads(src.read_text(encoding="utf-8"))
     dst = out_dir / f"{stem}-preview.html"
     dst.write_text(to_preview_html(data), encoding="utf-8")
-    log(f"Wrote {dst}")
+    # Also refresh the SQL, so schema changes don't need a re-analysis.
+    (out_dir / f"{stem}.sql").write_text(to_sql(data), encoding="utf-8")
+    log(f"Wrote {dst} and {stem}.sql")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -196,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--out", help="output directory (default pipeline/output)")
     g.add_argument("--cache", help="cache directory (default pipeline/cache)")
     g.add_argument("--dev-day", help="also write day 1 in the web mock-fixture format to this path")
-    p = sub.add_parser("preview", help="(re)build the HTML preview for a generated month")
+    p = sub.add_parser("preview", help="(re)build the HTML preview and SQL for a generated month from its JSON")
     p.add_argument("--month", required=True)
     p.add_argument("--profile")
     p.add_argument("--out")

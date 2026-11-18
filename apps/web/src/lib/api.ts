@@ -17,6 +17,7 @@ export interface GameApi {
   getSummary(date: string, deviceId: string): Promise<SummaryResponse | null>;
 }
 
+/** 404 (no puzzle) and 403 (date outside the server's window) both mean "nothing to play" → null. */
 async function request<T>(path: string, init?: RequestInit): Promise<T | null> {
   let res: Response;
   try {
@@ -24,7 +25,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T | null> {
   } catch {
     throw new ApiError("network");
   }
-  if (res.status === 404) return null;
+  if (res.status === 404 || res.status === 403) return null;
   if (!res.ok) throw new ApiError("http", res.status);
   return (await res.json()) as T;
 }

@@ -113,10 +113,10 @@ def to_sql(data: dict) -> str:
             sg = p["sourceGame"]
             values = [
                 p["id"], d["date"], p["slot"], p["fen"], p["phase"], p["evalCp"], " ".join(p["pvUci"]),
-                p["depth"], sg["url"], sg["whiteElo"], sg["blackElo"], p["moveNumber"],
+                " ".join(p.get("pvSan", [])), p["depth"], sg["url"], sg["whiteElo"], sg["blackElo"], p["moveNumber"],
             ]
             lines.append(
-                "INSERT INTO positions (id, date, slot, fen, phase, eval_cp, pv_uci, depth, source_game_url, "
+                "INSERT INTO positions (id, date, slot, fen, phase, eval_cp, pv_uci, pv_san, depth, source_game_url, "
                 "white_elo, black_elo, move_number) VALUES (" + ", ".join(_q(v) for v in values) + ");"
             )
     return "\n".join(lines) + "\n"

@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { normalizeGuessCp, type DailyResponse, type GuessResult } from "@evalio/shared";
 import { getApi } from "../lib/api";
-import { clearRecord, emptyRecord, getDeviceId, loadRecord, saveRecord, type DayRecord } from "../lib/storage";
+import { clearRecord, emptyRecord, resetDeviceId, getDeviceId, loadRecord, saveRecord, type DayRecord } from "../lib/storage";
 
 export type Status = "loading" | "error" | "missing" | "ready";
 
@@ -163,6 +163,8 @@ export const useGame = create<GameState>((set, get) => ({
     if (import.meta.env.VITE_API_MODE === "mock") {
       const m = await import("../lib/mockApi");
       m.resetMockStore(date);
+    } else {
+      resetDeviceId();
     }
     set({ drafts: {}, view: "play" });
     await get().load(date);
