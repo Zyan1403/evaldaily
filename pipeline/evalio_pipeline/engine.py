@@ -14,6 +14,7 @@ import signal
 from collections.abc import Iterable, Iterator
 import multiprocessing
 import sys
+import time
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
@@ -98,9 +99,23 @@ _engine: chess.engine.SimpleEngine | None = None
 _cfg: dict = {}
 
 
+def _die_with_parent() -> None:
+    """Runs in the Stockfish child before exec: on Linux, get SIGKILLed when the worker dies.
+
+    Without this, killing a stalled worker orphans its engine, which keeps searching and starves
+    the replacement workers of CPU (so they stall too)."""
+    try:
+        import ctypes
+
+        ctypes.CDLL("libc.so.6", use_errno=True).prctl(1, signal.SIGKILL)  # PR_SET_PDEATHSIG
+    except (OSError, AttributeError):
+        pass
+
+
 def _open_engine(cfg: dict) -> chess.engine.SimpleEngine:
     # Startup loads the embedded NNUE nets; several workers starting at once can exceed the 10 s default.
-    eng = chess.engine.SimpleEngine.popen_uci(cfg["binary"], timeout=120)
+    extra = {"preexec_fn": _die_with_parent} if sys.platform.startswith("linux") else {}
+    eng = chess.engine.SimpleEngine.popen_uci(cfg["binary"], timeout=120, **extra)
     eng.configure({"Threads": cfg["threads"], "Hash": cfg["hash_mb"]})
     return eng
 
@@ -126,7 +141,8 @@ class StockfishAnalyzer:
         expected = cfg.get("expected_name")
         if expected and not self.engine_name.startswith(expected):
             raise SystemExit(f"Engine reports {self.engine_name!r}, expected {expected!r}. Check the Dockerfile.")
-        self.restarts = 0
+        self.restarts = 0  # consecutive stalls with no finished position in between
+        self.slowest = 0.0  # longest observed gap between finished positions, seconds
         self.pool = self._new_pool()
 
     def _new_pool(self) -> ProcessPoolExecutor:
@@ -141,9 +157,10 @@ class StockfishAnalyzer:
 
     def stall_timeout(self, kind: str) -> float:
         """Seconds with no finished position before the workers are presumed stuck."""
-        if kind == "quick":
-            return 180.0
-        return max(180.0, self.cfg["final_nodes"] / 100_000 * 2)  # ~2x a slow 100k nps worker
+        # Floor assumes a worker as slow as 20k nodes/s (single-threaded SF 18 does ~350k alone in
+        # Docker, far less when sharing CPUs), then adapts to what this machine actually does.
+        floor = 300.0 if kind == "quick" else max(300.0, self.cfg["final_nodes"] / 20_000)
+        return max(floor, 4 * self.slowest)
 
     def _kill_pool(self) -> None:
         for proc in list(getattr(self.pool, "_processes", {}).values()):
@@ -157,16 +174,19 @@ class StockfishAnalyzer:
             pending = set(futures)
             try:
                 while pending:
+                    t0 = time.monotonic()
                     done, pending = wait(pending, timeout=self.stall_timeout(kind), return_when=FIRST_COMPLETED)
                     if not done:
                         raise TimeoutError
+                    self.slowest = max(self.slowest, time.monotonic() - t0)
+                    self.restarts = 0
                     for fut in done:
                         fen, res = fut.result()
                         remaining.remove(fen)
                         yield fen, res
             except (TimeoutError, BrokenProcessPool) as e:
                 self.restarts += 1
-                if self.restarts > 5:
+                if self.restarts > 3:
                     raise SystemExit("Engine workers keep stalling; giving up. Re-run to resume from the cache.") from e
                 print(f"\nEngine workers stalled ({type(e).__name__}); restarting them "
                       f"and retrying {len(remaining)} positions.", file=sys.stderr, flush=True)
@@ -177,7 +197,7 @@ class StockfishAnalyzer:
         self._kill_pool()
 
 
-ANALYSIS_VERSION = 2
+ANALYSIS_VERSION = 2  # unchanged: these fixes don't alter results
 
 # ---- cache ------------------------------------------------------------------------------------
 
