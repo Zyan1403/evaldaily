@@ -138,10 +138,12 @@ describe("POST /api/guess", () => {
     const weak = await play([-500, 500, 500, -500, -500]);
     expect(weak.last.dailyTotal).toBe(EVALS.reduce((a, e, i) => a + scoreGuess([-500, 500, 500, -500, -500][i]!, e), 0));
     expect(weak.last.percentile).toBe(100); // nobody else yet
+    expect(weak.last.players).toBe(1); // the web app shows "First to finish today!"
 
     const perfect = await play(EVALS);
     expect(perfect.last.dailyTotal).toBe(500);
     expect(perfect.last.percentile).toBe(100);
+    expect(perfect.last.players).toBe(2);
 
     // Re-posting the last guess doesn't count the day twice.
     const again = await guess(`${date}-5`, perfect.d, 0);
@@ -151,6 +153,10 @@ describe("POST /api/guess", () => {
 
     const mid = await play([0, -100, 0, 300, 400]);
     expect(mid.last.percentile).toBe(50); // beat the weak player, not the perfect one
+
+    // The first finisher's standing updates once others have finished.
+    const later = (await (await get(`/daily/summary?date=${date}&deviceId=${weak.d}`)).json()) as SummaryResponse;
+    expect(later).toMatchObject({ percentile: 0, players: 3 });
   });
 });
 
@@ -166,6 +172,7 @@ describe("GET /api/daily/summary", () => {
     expect(body.results.every((r) => r.score === 100)).toBe(true);
     expect(body.dailyTotal).toBeNull();
     expect(body.percentile).toBeNull();
+    expect(body.players).toBeNull();
 
     const fresh = (await (await get(`/daily/summary?date=${date}&deviceId=${device()}`)).json()) as SummaryResponse;
     expect(fresh.results).toEqual([]);

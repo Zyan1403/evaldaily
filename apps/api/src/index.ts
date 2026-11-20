@@ -21,7 +21,7 @@ import {
   getPositions,
   getPuzzle,
   insertGuess,
-  percentile,
+  standing,
   publicPosition,
   recordDailyTotal,
 } from "./db";
@@ -116,7 +116,7 @@ app.post("/guess", async (c) => {
     const total = mine.reduce((a, g) => a + g.score, 0);
     await recordDailyTotal(db, pos.date, deviceId, total);
     result.dailyTotal = total;
-    result.percentile = await percentile(db, pos.date, total);
+    Object.assign(result, await standing(db, pos.date, total));
   }
   return c.json(result);
 });
@@ -135,12 +135,14 @@ app.get("/daily/summary", async (c) => {
   const mine = await deviceGuesses(db, positions, deviceId.data);
   const results = await Promise.all(mine.map((g) => buildResult(db, byId.get(g.position_id)!, g.guess_cp, g.score)));
   const total = await dailyTotal(db, date.data, deviceId.data);
+  const s = total === null ? null : await standing(db, date.data, total);
   const body: SummaryResponse = {
     date: puzzle.date,
     number: puzzle.number,
     results,
     dailyTotal: total,
-    percentile: total === null ? null : await percentile(db, date.data, total),
+    percentile: s?.percentile ?? null,
+    players: s?.players ?? null,
   };
   return c.json(body);
 });

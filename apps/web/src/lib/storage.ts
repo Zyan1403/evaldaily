@@ -15,6 +15,8 @@ export interface DayRecord {
   completed: boolean;
   dailyTotal: number | null;
   percentile: number | null;
+  /** Finishers so far (incl. this device) when last checked; 1 means "first to finish". */
+  players: number | null;
 }
 
 function safeGet(key: string): string | null {
@@ -59,7 +61,7 @@ export function resetDeviceId() {
 }
 
 export function emptyRecord(date: string): DayRecord {
-  return { date, results: [], cursor: 0, phase: "guess", pending: null, completed: false, dailyTotal: null, percentile: null };
+  return { date, results: [], cursor: 0, phase: "guess", pending: null, completed: false, dailyTotal: null, percentile: null, players: null };
 }
 
 export function loadRecord(date: string): DayRecord | null {

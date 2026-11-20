@@ -155,13 +155,12 @@ export async function dailyTotal(db: D1Database, date: string, deviceId: string)
   return row?.total ?? null;
 }
 
-export async function percentile(db: D1Database, date: string, total: number): Promise<number> {
+/** Percentile plus how many players have finished the day (the histogram's total). */
+export async function standing(db: D1Database, date: string, total: number): Promise<{ percentile: number; players: number }> {
   const { results } = await db
     .prepare("SELECT bucket, count FROM daily_histogram WHERE date = ?")
     .bind(date)
     .all<{ bucket: number; count: number }>();
-  return percentileFromHistogram(
-    results.map((r) => [r.bucket, r.count] as [number, number]),
-    total,
-  );
+  const hist = results.map((r) => [r.bucket, r.count] as [number, number]);
+  return { percentile: percentileFromHistogram(hist, total), players: hist.reduce((a, [, c]) => a + c, 0) };
 }

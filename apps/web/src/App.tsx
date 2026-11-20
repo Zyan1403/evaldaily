@@ -99,6 +99,7 @@ export function App() {
         results={record.results}
         total={record.dailyTotal ?? runningScore}
         percentile={record.percentile}
+        players={record.players}
         onOpen={(i) => {
           setAnimateResults(false);
           g.openReview(i);

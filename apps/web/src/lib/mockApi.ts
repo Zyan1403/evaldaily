@@ -111,6 +111,7 @@ export const mockApi: GameApi = {
       hist.set(bucketOf(total), (hist.get(bucketOf(total)) ?? 0) + 1);
       result.dailyTotal = total;
       result.percentile = percentileFromHistogram(hist, total);
+      result.players = new URLSearchParams(location.search).has("first") ? 1 : [...hist.values()].reduce((a, c) => a + c, 0);
     }
     store.set(key, result);
     return result;

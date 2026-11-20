@@ -41,6 +41,8 @@ export interface GuessResult {
   /** Present when this guess completed the day. */
   dailyTotal?: number;
   percentile?: number;
+  /** Players who have finished this day so far, including this one. */
+  players?: number;
 }
 
 export interface SummaryResponse {
@@ -49,4 +51,5 @@ export interface SummaryResponse {
   results: GuessResult[];
   dailyTotal: number | null;
   percentile: number | null;
+  players: number | null;
 }

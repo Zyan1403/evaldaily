@@ -7,12 +7,13 @@ interface Props {
   results: GuessResult[];
   total: number;
   percentile: number | null;
+  players: number | null;
   onOpen: (i: number) => void;
   onShared: (msg: string) => void;
   animate: boolean;
 }
 
-export function Results({ number, results, total, percentile, onOpen, onShared, animate }: Props) {
+export function Results({ number, results, total, percentile, players, onOpen, onShared, animate }: Props) {
   const [shown, done] = useCountUp(total, 1200, animate);
   const now = useNow(1000);
   const left = msUntilLocalMidnight(now);
@@ -59,7 +60,9 @@ export function Results({ number, results, total, percentile, onOpen, onShared, 
         {scores.map(emojiFor).join("")}
       </div>
       <p className="mt-3 min-h-6 text-[15px] text-muted" data-testid="percentile">
-        {percentile !== null ? (
+        {players === 1 ? (
+          <span className="font-semibold text-text">First to finish today!</span>
+        ) : percentile !== null ? (
           <>
             You beat <span className="tnum font-semibold text-text">{percentile}%</span> of players today
           </>

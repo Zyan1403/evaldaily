@@ -40,6 +40,7 @@ function finalize(record: DayRecord, result: GuessResult, count: number): DayRec
     completed,
     dailyTotal: completed ? (result.dailyTotal ?? results.reduce((a, r) => a + r.score, 0)) : null,
     percentile: completed ? (result.percentile ?? record.percentile) : null,
+    players: completed ? (result.players ?? record.players) : null,
   };
 }
 
@@ -88,11 +89,24 @@ export const useGame = create<GameState>((set, get) => ({
             completed,
             dailyTotal: summary.dailyTotal,
             percentile: summary.percentile,
+            players: summary.players,
           };
           saveRecord(record);
         }
       } catch {
         /* non-fatal */
+      }
+    } else if (record.completed) {
+      // Finished earlier: refresh the standing, since others may have finished since ("first to finish" → "beat X%").
+      try {
+        const api = await getApi();
+        const summary = await api.getSummary(date, getDeviceId());
+        if (summary?.percentile != null) {
+          record = { ...record, percentile: summary.percentile, players: summary.players };
+          saveRecord(record);
+        }
+      } catch {
+        /* keep the stored standing */
       }
     }
 
