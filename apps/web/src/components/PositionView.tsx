@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DailyPosition, GuessResult } from "@evalio/shared";
 import { useMediaQuery } from "../lib/hooks";
 import { Board } from "./Board";
@@ -37,6 +37,18 @@ export function PositionView(props: Props) {
   const maxPly = line.length - 1;
   const step = line[Math.min(ply, maxPly)]!;
   const revealed = !!result;
+
+  // Focus management: when the focused control disappears (Submit → reveal, Next → new position), move focus
+  // somewhere useful instead of leaving it on <body>: the Next button after a reveal, the eval bar on a new round.
+  const root = useRef<HTMLDivElement>(null);
+  const focusLost = () => !document.activeElement || document.activeElement === document.body;
+  useEffect(() => {
+    if (revealed && !review && focusLost()) root.current?.querySelector<HTMLElement>('[data-testid="next"]')?.focus();
+  }, [revealed, review]);
+  useEffect(() => {
+    if (!revealed && round.current > 1 && focusLost()) root.current?.querySelector<HTMLElement>('[data-testid="eval-bar"]')?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Keyboard: Enter submits / advances; ←/→ step through the engine line.
   useEffect(() => {
@@ -131,7 +143,7 @@ export function PositionView(props: Props) {
 
   return (
     // Desktop: bar + board + side panel are centred together as one block.
-    <div className="mx-auto flex w-full flex-col items-center gap-y-4 px-3 pb-28 lg:flex-row lg:items-stretch lg:justify-center lg:gap-x-10 lg:px-8 lg:pb-8">
+    <div ref={root} className="mx-auto flex w-full flex-col items-center gap-y-4 px-3 pb-28 lg:flex-row lg:items-stretch lg:justify-center lg:gap-x-10 lg:px-8 lg:pb-8">
       {/* Bar + board + controls */}
       <section className="flex justify-center" aria-label={`Position ${position.slot}`}>
        <div className="flex w-fit flex-col">

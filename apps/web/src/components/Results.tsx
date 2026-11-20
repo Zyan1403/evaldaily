@@ -1,5 +1,6 @@
 import { emojiFor, formatCountdown, formatEval, msUntilLocalMidnight, shareText, type GuessResult } from "@evalio/shared";
 import { useCountUp, useNow } from "../lib/hooks";
+import { useEffect, useRef } from "react";
 import { ChevronRight, ShareIcon } from "./Icons";
 
 interface Props {
@@ -14,6 +15,11 @@ interface Props {
 }
 
 export function Results({ number, results, total, percentile, players, onOpen, onShared, animate }: Props) {
+  // Arriving from "See results" (the button is gone): put focus on this screen so Tab continues from here.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!document.activeElement || document.activeElement === document.body) root.current?.focus({ preventScroll: true });
+  }, []);
   const [shown, done] = useCountUp(total, 1200, animate);
   const now = useNow(1000);
   const left = msUntilLocalMidnight(now);
@@ -48,7 +54,13 @@ export function Results({ number, results, total, percentile, players, onOpen, o
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-lg flex-col items-center px-4 pb-16 animate-fade-up" data-testid="results">
+    <div
+      ref={root}
+      tabIndex={-1}
+      aria-label={`Results for #${number}`}
+      className="mx-auto flex w-full max-w-lg flex-col items-center px-4 pb-16 outline-none animate-fade-up"
+      data-testid="results"
+    >
       <div className="mt-4 text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">Today's score</div>
       <div className="mt-1 flex items-baseline gap-2">
         <span className="tnum text-7xl leading-none font-bold" data-testid="total">
@@ -78,16 +90,26 @@ export function Results({ number, results, total, percentile, players, onOpen, o
               type="button"
               onClick={() => onOpen(i)}
               className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-panel-2"
-              aria-label={`Position ${i + 1}: you ${formatEval(r.guessCp)}, Stockfish ${formatEval(r.answerCp)}, score ${r.score}`}
             >
-              <span className="tnum w-5 text-sm text-faint">{i + 1}</span>
-              <span className="text-xl">{emojiFor(r.score)}</span>
+              {/* The accessible name is the visible text plus a few sr-only words (voice control needs the match). */}
+              <span className="tnum w-5 text-sm text-faint">
+                <span aria-hidden="true">{i + 1}</span>
+                <span className="sr-only">Position {i + 1}:</span>
+              </span>
+              <span className="text-xl" aria-hidden="true">
+                {emojiFor(r.score)}
+              </span>
               <span className="tnum flex-1 text-sm text-muted">
                 You <span className="font-semibold text-text">{formatEval(r.guessCp)}</span>
-                <span className="mx-2 text-faint">·</span>
-                SF <span className="font-semibold text-accent">{formatEval(r.answerCp)}</span>
+                <span className="mx-2 text-faint" aria-hidden="true">
+                  ·
+                </span>
+                <span className="sr-only">,</span> SF <span className="font-semibold text-accent">{formatEval(r.answerCp)}</span>
               </span>
-              <span className="tnum w-8 text-right font-bold">{r.score}</span>
+              <span className="tnum w-8 text-right font-bold">
+                <span className="sr-only">, score</span>{" "}
+                {r.score}
+              </span>
               <ChevronRight className="text-faint transition-transform group-hover:translate-x-0.5" />
             </button>
           </li>

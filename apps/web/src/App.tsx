@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isIsoDate, localDate, msUntilLocalMidnight } from "@evalio/shared";
 import { Header } from "./components/Header";
 import { Menu } from "./components/Menu";
@@ -38,6 +38,20 @@ export function App() {
     }, msUntilLocalMidnight() + 500);
     return () => clearTimeout(t);
   }, [date]);
+
+  // A failed guess retries on its own with backoff (2 s, 4 s, … 30 s) while the player can also tap Retry.
+  const retries = useRef(0);
+  useEffect(() => {
+    if (!g.record.pending) retries.current = 0; // confirmed: start the backoff afresh next time
+  }, [g.record.pending]);
+  useEffect(() => {
+    if (!g.submitError) return;
+    const delay = Math.min(30_000, 2000 * 2 ** retries.current++);
+    const t = setTimeout(() => {
+      if (useGame.getState().submitError) void useGame.getState().submit();
+    }, delay);
+    return () => clearTimeout(t);
+  }, [g.submitError]);
 
   // Retry a pending guess when the connection comes back.
   useEffect(() => {

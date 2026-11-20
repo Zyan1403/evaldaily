@@ -7,7 +7,7 @@
   --color-border: #1d2430;
   --color-text: #f3f5f7;
   --color-muted: #8b95a5;
-  --color-faint: #5b6575;
+  --color-faint: #798393; /* ≥ 4.5:1 on bg, panel and panel-2 (WCAG AA) */
   --color-accent: #3ddc84;
   --color-accent-strong: #2fc172;
   --color-accent-ink: #04140b;
@@ -85,6 +85,7 @@
   *::before,
   *::after {
     animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
   }

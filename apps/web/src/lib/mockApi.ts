@@ -11,7 +11,7 @@ import {
   type DailyResponse,
   type GuessResult,
 } from "@evalio/shared";
-import type { GameApi } from "./api";
+import { ApiError, type GameApi } from "./api";
 
 type FixturePosition = (typeof fixture.positions)[number];
 
@@ -66,6 +66,7 @@ function find(positionId: string) {
 export const mockApi: GameApi = {
   async getDaily(date) {
     await latency();
+    if (new URLSearchParams(location.search).has("down")) throw new ApiError("network");
     if (new URLSearchParams(location.search).has("missing")) return null;
     const res: DailyResponse = {
       date,

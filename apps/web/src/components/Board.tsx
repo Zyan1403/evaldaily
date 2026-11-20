@@ -1,5 +1,7 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Chessboard } from "react-chessboard";
+import { describePosition } from "../lib/describe";
+import { usePrefersReducedMotion } from "../lib/hooks";
 
 interface Props {
   id: string;
@@ -20,6 +22,24 @@ const LAST_MOVE: CSSProperties = { boxShadow: "inset 0 0 0 100px rgba(61, 220, 1
  */
 export function Board({ id, fen, orientation, lastMove }: Props) {
   const [highlights, setHighlights] = useState<Set<string>>(() => new Set());
+  const reduced = usePrefersReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+
+  // The library renders every piece as a focusable "draggable" button even with dragging off, which puts
+  // 32 unnamed tab stops before the eval bar. The board is presented as one image with a text description.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const strip = () => {
+      for (const d of el.querySelectorAll('[aria-roledescription="draggable"]')) {
+        for (const a of ["role", "tabindex", "aria-disabled", "aria-roledescription", "aria-describedby", "aria-pressed"]) d.removeAttribute(a);
+      }
+    };
+    strip();
+    const mo = new MutationObserver(strip);
+    mo.observe(el, { subtree: true, childList: true });
+    return () => mo.disconnect();
+  }, []);
 
   const squareStyles = useMemo(() => {
     const s: Record<string, CSSProperties> = {};
@@ -33,6 +53,9 @@ export function Board({ id, fen, orientation, lastMove }: Props) {
 
   return (
     <div
+      ref={ref}
+      role="img"
+      aria-label={describePosition(fen)}
       className="h-full w-full overflow-hidden rounded-[5px] ring-1 ring-border"
       onContextMenu={(e) => e.preventDefault()}
       data-testid="board"
@@ -44,7 +67,7 @@ export function Board({ id, fen, orientation, lastMove }: Props) {
           boardOrientation: orientation,
           allowDragging: false,
           allowDrawingArrows: true,
-          showAnimations: true,
+          showAnimations: !reduced,
           animationDurationInMs: 180,
           lightSquareStyle: { backgroundColor: LIGHT },
           darkSquareStyle: { backgroundColor: DARK },
