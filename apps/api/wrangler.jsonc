@@ -14,8 +14,8 @@
     {
       "binding": "DB",
       "database_name": "evalio",
-      // Replace with the real id from `wrangler d1 create evalio` (see DEPLOY.md).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // From `wrangler d1 create evalio` (see DEPLOY.md). Not a secret.
+      "database_id": "c0a8a9ce-7257-4648-805a-e33eae79bfb0",
       "migrations_dir": "migrations"
     }
   ],

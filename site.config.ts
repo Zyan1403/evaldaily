@@ -2,7 +2,7 @@
 // Renaming the site or switching domains should only require edits here.
 export const site = {
   name: "eval.io", // placeholder
-  url: "https://evalio.example", // placeholder until a domain is bought
+  url: "https://evalio.evalio-api.workers.dev", // free workers.dev URL until a domain is bought
   launchDate: "2026-12-01", // puzzle #1
   scoring: {
     scale: 20,
