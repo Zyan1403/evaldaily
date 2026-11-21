@@ -1,4 +1,37 @@
 import { useEffect } from "react";
+import { formatLongCountdown, localMidnight, site } from "@evalio/shared";
+import { useNow } from "../lib/hooks";
+
+/** Before launch: a live countdown to puzzle #1 at the player's local midnight. Renders nothing afterwards. */
+export function LaunchCountdown({ onLaunch }: { onLaunch: () => void }) {
+  const now = useNow(1000);
+  const launch = localMidnight(site.launchDate);
+  const left = launch.getTime() - now.getTime();
+  useEffect(() => {
+    if (left <= 0) onLaunch();
+  }, [left <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (left <= 0) return null;
+  const when = launch.toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+  return (
+    <div className="mt-8 flex flex-col items-center">
+      <div className="text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">Puzzle #1 in</div>
+      {/* Ticks every second, so it's hidden from screen readers; they get the fixed launch time instead. */}
+      <div className="tnum mt-2 text-xl font-semibold sm:text-2xl" aria-hidden="true" data-testid="launch-countdown">
+        {/* Wrap only between units ("4 hours," never splits from its number). */}
+        {formatLongCountdown(left)
+          .split(", ")
+          .map((part, i, all) => (
+            <span key={part.split(" ")[1]} className="whitespace-nowrap">
+              {part}
+              {i < all.length - 1 ? "," : ""}
+            </span>
+          ))
+          .reduce<React.ReactNode[]>((acc, el, i) => (i ? [...acc, " ", el] : [el]), [])}
+      </div>
+      <div className="mt-2 text-sm text-faint">{when}, your time</div>
+    </div>
+  );
+}
 
 export function LoadingSkeleton() {
   // Mirrors PositionView's layout so nothing shifts when the puzzle arrives.
@@ -20,11 +53,24 @@ export function LoadingSkeleton() {
   );
 }
 
-export function Message({ title, body, action }: { title: string; body: string; action?: { label: string; onClick: () => void } }) {
+export function Message({
+  title,
+  body,
+  action,
+  children,
+}: {
+  title: string;
+  body: string;
+  action?: { label: string; onClick: () => void };
+  children?: React.ReactNode;
+}) {
   return (
-    <div className="mx-auto mt-16 flex max-w-sm flex-col items-center px-6 text-center animate-fade-up" role="status">
-      <h2 className="text-xl font-bold">{title}</h2>
-      <p className="mt-2 text-muted">{body}</p>
+    <div className="mx-auto mt-16 flex max-w-xl flex-col items-center px-6 text-center animate-fade-up">
+      <div role="status">
+        <h2 className="text-xl font-bold">{title}</h2>
+        <p className="mt-2 text-muted">{body}</p>
+      </div>
+      {children}
       {action && (
         <button
           type="button"

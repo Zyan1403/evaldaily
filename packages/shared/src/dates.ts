@@ -46,6 +46,28 @@ export function msUntilLocalMidnight(now: Date = new Date()): number {
   return next.getTime() - now.getTime();
 }
 
+/** Local midnight at the start of `date` ('YYYY-MM-DD') in the player's time zone. */
+export function localMidnight(date: string): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(y!, m! - 1, d!);
+}
+
+/** "10 days, 5 hours, 3 minutes, 12 seconds". Leading zero units are dropped; seconds always show. */
+export function formatLongCountdown(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const parts: [number, string][] = [
+    [Math.floor(s / 86400), "day"],
+    [Math.floor((s % 86400) / 3600), "hour"],
+    [Math.floor((s % 3600) / 60), "minute"],
+    [s % 60, "second"],
+  ];
+  const first = parts.findIndex(([n], i) => n > 0 || i === parts.length - 1);
+  return parts
+    .slice(first)
+    .map(([n, unit]) => `${n} ${unit}${n === 1 ? "" : "s"}`)
+    .join(", ");
+}
+
 /** "03:12:09" */
 export function formatCountdown(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));

@@ -79,3 +79,16 @@ test("a failed guess is kept and can be retried", async ({ page }) => {
   await expect(page.getByTestId("reveal")).toBeVisible();
   await expect(page.getByTestId("guess-input")).toHaveValue("+1.3");
 });
+
+test("before launch, a live countdown to puzzle #1 in local time", async ({ page }) => {
+  // 2026-11-30 22:59:58 local → 1 hour, 0 minutes, 2 seconds until local midnight on 1 December.
+  await page.clock.install({ time: new Date(2026, 10, 30, 22, 59, 0) });
+  await page.goto("/?date=2026-11-30&missing");
+  await expect(page.getByText("No puzzle today")).toBeVisible();
+  await page.clock.pauseAt(new Date(2026, 10, 30, 22, 59, 58));
+  const cd = page.getByTestId("launch-countdown");
+  await expect(cd).toHaveText("1 hour, 0 minutes, 2 seconds");
+  await page.clock.runFor(1000);
+  await expect(cd).toHaveText("1 hour, 0 minutes, 1 second");
+  await expect(page.getByText(/your time$/)).toBeVisible();
+});

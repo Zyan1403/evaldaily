@@ -8,6 +8,8 @@ import {
   cpFromP,
   emojiFor,
   formatCountdown,
+  formatLongCountdown,
+  localMidnight,
   formatEval,
   isIsoDate,
   isServableDate,
@@ -241,5 +243,12 @@ describe("dates", () => {
   it("formats countdowns", () => {
     expect(formatCountdown(3_723_000)).toBe("01:02:03");
     expect(formatCountdown(-5)).toBe("00:00:00");
+    const D = 86_400_000;
+    expect(formatLongCountdown(10 * D + 5 * 3_600_000 + 3 * 60_000 + 12_000)).toBe("10 days, 5 hours, 3 minutes, 12 seconds");
+    expect(formatLongCountdown(D + 60_000 + 1000)).toBe("1 day, 0 hours, 1 minute, 1 second");
+    expect(formatLongCountdown(59_999)).toBe("59 seconds");
+    expect(formatLongCountdown(-1)).toBe("0 seconds");
+    const mid = localMidnight("2026-12-01");
+    expect([mid.getFullYear(), mid.getMonth(), mid.getDate(), mid.getHours(), mid.getMinutes()]).toEqual([2026, 11, 1, 0, 0]);
   });
 });

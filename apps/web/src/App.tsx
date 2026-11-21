@@ -4,7 +4,7 @@ import { Header } from "./components/Header";
 import { Menu } from "./components/Menu";
 import { PositionView } from "./components/PositionView";
 import { Results } from "./components/Results";
-import { LoadingSkeleton, Message, Toast } from "./components/States";
+import { LaunchCountdown, LoadingSkeleton, Message, Toast } from "./components/States";
 import { useGame } from "./state/game";
 
 const DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_API_MODE === "mock";
@@ -82,7 +82,12 @@ export function App() {
         action={{ label: "Retry", onClick: () => void g.load(date) }}
       />
     );
-  else if (status === "missing" || !daily) body = <Message title="No puzzle today" body="Check back soon." />;
+  else if (status === "missing" || !daily)
+    body = (
+      <Message title="No puzzle today" body="Check back soon.">
+        <LaunchCountdown onLaunch={() => setDate(localDate())} />
+      </Message>
+    );
   else if (reviewIndex !== null) {
     const pos = daily.positions[reviewIndex]!;
     const result = record.results.find((r) => r.positionId === pos.id) ?? null;
