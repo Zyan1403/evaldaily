@@ -1,4 +1,4 @@
-# eval.io position pipeline: Python 3.12 + python-chess + the official Stockfish 18 release binary.
+# evaldaily position pipeline: Python 3.12 + python-chess + the official Stockfish 18 release binary.
 FROM python:3.12-slim
 
 # Official release asset. avx2 suits any x86-64 CPU from roughly 2015 onwards; pass

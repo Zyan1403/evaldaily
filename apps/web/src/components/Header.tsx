@@ -1,5 +1,5 @@
-import { site } from "@evalio/shared";
 import { MenuIcon } from "./Icons";
+import { Wordmark } from "./Wordmark";
 
 interface Props {
   number: number | null;
@@ -11,7 +11,7 @@ export function Header({ number, onMenu }: Props) {
     <header className="mx-auto w-full max-w-[1400px] px-3 pt-[max(0.5rem,env(safe-area-inset-top))] lg:px-8">
       <div className="relative flex h-14 items-center justify-center">
         <h1 className="text-lg font-bold tracking-tight lg:text-xl">
-          {site.name}
+          <Wordmark />
           {number !== null && <span className="tnum ml-1.5 font-semibold text-muted">#{number}</span>}
         </h1>
         <button

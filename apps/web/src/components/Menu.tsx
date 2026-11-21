@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { formatPawns, site } from "@evalio/shared";
 import { CloseIcon } from "./Icons";
+import { Wordmark } from "./Wordmark";
 
 interface Props {
   open: boolean;
@@ -53,7 +54,9 @@ export function Menu({ open, onClose, engine, dev }: Props) {
         className="relative flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-border bg-panel px-6 pt-5 pb-10 animate-fade-up"
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{site.name}</h2>
+          <h2 className="text-lg font-bold">
+            <Wordmark />
+          </h2>
           <button
             type="button"
             onClick={onClose}

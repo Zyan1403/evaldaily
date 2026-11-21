@@ -1,9 +1,10 @@
-# Deploying eval.io
+# Deploying evaldaily
 
-eval.io runs on Cloudflare's free plan: one Worker serves both the site and `/api/*`, and a D1 database holds
+evaldaily runs on Cloudflare's free plan: one Worker serves both the site and `/api/*`, and a D1 database holds
 the puzzles, guesses and stats.
 
-- Live URL: https://evalio.evalio-api.workers.dev
+- Live URL: https://evaldaily.com (also https://www.evaldaily.com and the original
+  https://evalio.evalio-api.workers.dev). The domain was bought through Cloudflare Registrar.
 - Worker: `evalio`. D1 database: `evalio` (its id is in `apps/api/wrangler.jsonc`).
 
 All commands run from the repo root unless noted. `make` targets are listed in brackets; on Windows without

@@ -1,4 +1,4 @@
-# eval.io task runner. Run from the repo root (WSL2 shell or Git Bash).
+# evaldaily task runner. Run from the repo root (WSL2 shell or Git Bash).
 MONTH ?=
 
 .PHONY: dev down test test-e2e typecheck lint generate preview fixture seed-local seed-dev seed-remote deploy

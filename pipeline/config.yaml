@@ -1,4 +1,4 @@
-# eval.io position pipeline: every tweakable selection metric lives here.
+# evaldaily position pipeline: every tweakable selection metric lives here.
 # Override per run with --profile (see `profiles` at the bottom) or CLI flags.
 
 engine:

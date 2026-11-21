@@ -19,5 +19,13 @@
       "migrations_dir": "migrations"
     }
   ],
+  // The domain is registered with Cloudflare; these attach it to this Worker (DNS + certificate are automatic).
+  // Keep the original *.workers.dev address working too (links shared before the domain).
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "evaldaily.com", "custom_domain": true },
+    { "pattern": "www.evaldaily.com", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }

@@ -1,8 +1,10 @@
 // Single source of truth for site-wide settings. Imported by web and api.
 // Renaming the site or switching domains should only require edits here.
 export const site = {
-  name: "eval.io", // placeholder
-  url: "https://evalio.evalio-api.workers.dev", // free workers.dev URL until a domain is bought
+  name: "evaldaily",
+  // The header shows the name in two colours: the board's light and dark squares.
+  wordmark: ["eval", "daily"],
+  url: "https://evaldaily.com",
   launchDate: "2026-12-01", // puzzle #1
   scoring: {
     scale: 20,

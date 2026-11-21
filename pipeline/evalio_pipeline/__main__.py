@@ -1,4 +1,4 @@
-"""eval.io position pipeline.
+"""evaldaily position pipeline.
 
   python -m evalio_pipeline generate --month 2026-12 [--profile dev] [--seed N] [--days N] [--out DIR]
   python -m evalio_pipeline preview  --month 2026-12 [--out DIR]
