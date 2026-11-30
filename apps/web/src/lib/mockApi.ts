@@ -83,7 +83,7 @@ export const mockApi: GameApi = {
     return res;
   },
 
-  async postGuess({ positionId, deviceId, guessCp }) {
+  async postGuess({ positionId, deviceId, guessCp, archive }) {
     await latency();
     if (new URLSearchParams(location.search).has("failguess")) throw new Error("mock failure");
     const key = `${positionId}|${deviceId}`;
@@ -109,10 +109,12 @@ export const mockApi: GameApi = {
     if (mine.length === fixture.positions.length - 1) {
       const total = mine.reduce((a, [, r]) => a + r.score, 0) + result.score;
       const hist = new Map(fakeHistogram);
+      const crowd = [...hist.values()].reduce((a, c) => a + c, 0);
       hist.set(bucketOf(total), (hist.get(bucketOf(total)) ?? 0) + 1);
       result.dailyTotal = total;
       result.percentile = percentileFromHistogram(hist, total);
-      result.players = new URLSearchParams(location.search).has("first") ? 1 : [...hist.values()].reduce((a, c) => a + c, 0);
+      // An archive play is ranked against the crowd but doesn't join it.
+      result.players = archive ? crowd : new URLSearchParams(location.search).has("first") ? 1 : crowd + 1;
     }
     store.set(key, result);
     return result;

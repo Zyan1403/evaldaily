@@ -20,6 +20,8 @@ export interface GuessRequest {
   positionId: string;
   deviceId: string;
   guessCp: number;
+  /** Played from the archive: scored, but never counted towards the day's averages or percentiles. */
+  archive?: boolean;
 }
 
 export interface SourceGame {
@@ -41,7 +43,7 @@ export interface GuessResult {
   /** Present when this guess completed the day. */
   dailyTotal?: number;
   percentile?: number;
-  /** Players who have finished this day so far, including this one. */
+  /** Players who have finished this day so far, including this one (live players only, for an archive play). */
   players?: number;
 }
 
@@ -52,4 +54,6 @@ export interface SummaryResponse {
   dailyTotal: number | null;
   percentile: number | null;
   players: number | null;
+  /** The day was finished as an archive play (not counted in the day's stats). */
+  archive: boolean;
 }

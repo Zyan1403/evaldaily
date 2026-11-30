@@ -33,8 +33,20 @@ export function puzzleNumber(date: string, launchDate: string = site.launchDate)
   return Math.round((toUtcMs(date) - toUtcMs(launchDate)) / DAY_MS) + 1;
 }
 
-/** Server rule: only serve dates within [UTC today − 1, UTC today + 1]. */
-export function isServableDate(date: string, now: Date = new Date()): boolean {
+/**
+ * Server rule: serve any day from launch up to UTC today + 1. Past days are the archive; the upper
+ * bound (which covers every time zone's "today") keeps future answers hidden.
+ */
+export function isServableDate(date: string, now: Date = new Date(), launchDate: string = site.launchDate): boolean {
+  if (!isIsoDate(date)) return false;
+  return date >= launchDate && date <= addDays(utcDate(now), 1);
+}
+
+/**
+ * Within [UTC today − 1, UTC today + 1]: still "today" somewhere, so a guess may count towards the day's
+ * stats. Older days are archive plays and never do.
+ */
+export function isLiveDate(date: string, now: Date = new Date()): boolean {
   if (!isIsoDate(date)) return false;
   const today = utcDate(now);
   return date >= addDays(today, -1) && date <= addDays(today, 1);

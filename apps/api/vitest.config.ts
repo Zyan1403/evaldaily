@@ -7,7 +7,8 @@ export default defineConfig(async () => {
     plugins: [
       cloudflareTest({
         wrangler: { configPath: "./wrangler.jsonc" },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+        // LAUNCH_DATE: archive days are seeded relative to the real clock, so open the archive far back.
+        miniflare: { bindings: { TEST_MIGRATIONS: migrations, LAUNCH_DATE: "2000-01-01" } },
       }),
     ],
     test: { setupFiles: ["./test/apply-migrations.ts"] },

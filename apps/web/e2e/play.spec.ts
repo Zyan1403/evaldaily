@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { scoreGuess, shareText, site } from "@evalio/shared";
+import { emojiFor, scoreGuess, shareText, site } from "@evalio/shared";
 import fixture from "../../api/fixtures/dev-day.json" with { type: "json" };
 
 const DATE = "2026-12-05";
@@ -60,7 +60,7 @@ test("plays a full day and shares the result", async ({ page, context, browserNa
   await expect(page.getByText("Copied!")).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
   expect(copied).toBe(shareText(5, scores));
-  expect(copied.startsWith(`${site.name} #5`)).toBe(true);
+  expect(copied).toBe(`EvalDaily #5♟️\n${total}\n${scores.map(emojiFor).join("")}\n${site.url}`);
 });
 
 test("resumes mid-game after a refresh", async ({ page }) => {

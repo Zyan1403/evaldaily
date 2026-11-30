@@ -94,6 +94,7 @@ export const getGuess = (db: D1Database, positionId: string, deviceId: string) =
 /**
  * Store a guess and update the position's aggregate in one transaction. Returns false if this device
  * already guessed (a concurrent duplicate): `changes()` makes the stats update a no-op in that case.
+ * An archive guess (`countStats` false) is stored for the device's history but leaves the aggregate alone.
  */
 export async function insertGuess(
   db: D1Database,
@@ -102,14 +103,20 @@ export async function insertGuess(
   guessCp: number,
   score: number,
   winPct: number,
+  countStats = true,
 ): Promise<boolean> {
+  const insert = db
+    .prepare(
+      "INSERT INTO guesses (position_id, device_id, guess_cp, score, created_at) VALUES (?, ?, ?, ?, ?) " +
+        "ON CONFLICT DO NOTHING",
+    )
+    .bind(positionId, deviceId, guessCp, score, new Date().toISOString());
+  if (!countStats) {
+    const res = await insert.run();
+    return (res.meta.changes ?? 0) === 1;
+  }
   const [ins] = await db.batch([
-    db
-      .prepare(
-        "INSERT INTO guesses (position_id, device_id, guess_cp, score, created_at) VALUES (?, ?, ?, ?, ?) " +
-          "ON CONFLICT DO NOTHING",
-      )
-      .bind(positionId, deviceId, guessCp, score, new Date().toISOString()),
+    insert,
     db
       .prepare(
         "INSERT INTO position_stats (position_id, count, sum_winpct) SELECT ?, 1, ? WHERE changes() = 1 " +
@@ -155,12 +162,26 @@ export async function dailyTotal(db: D1Database, date: string, deviceId: string)
   return row?.total ?? null;
 }
 
-/** Percentile plus how many players have finished the day (the histogram's total). */
-export async function standing(db: D1Database, date: string, total: number): Promise<{ percentile: number; players: number }> {
+/**
+ * Percentile plus how many players have finished the day (the histogram's total). A live total is already
+ * in the histogram; an archive total isn't (`counted` false), so it is ranked as if it were, without
+ * being added. Null when an archive player has nobody live to compare with.
+ */
+export async function standing(
+  db: D1Database,
+  date: string,
+  total: number,
+  counted = true,
+): Promise<{ percentile: number | null; players: number }> {
   const { results } = await db
     .prepare("SELECT bucket, count FROM daily_histogram WHERE date = ?")
     .bind(date)
     .all<{ bucket: number; count: number }>();
-  const hist = results.map((r) => [r.bucket, r.count] as [number, number]);
-  return { percentile: percentileFromHistogram(hist, total), players: hist.reduce((a, [, c]) => a + c, 0) };
+  const hist = new Map(results.map((r) => [r.bucket, r.count]));
+  const players = [...hist.values()].reduce((a, c) => a + c, 0);
+  if (counted) return { percentile: percentileFromHistogram(hist, total), players };
+  if (players === 0) return { percentile: null, players };
+  const b = bucketOf(total);
+  hist.set(b, (hist.get(b) ?? 0) + 1);
+  return { percentile: percentileFromHistogram(hist, total), players };
 }

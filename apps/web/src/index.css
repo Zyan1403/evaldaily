@@ -16,6 +16,12 @@
   --color-sq-light: #cdd5c8;
   --color-sq-dark: #6a8a6c;
   --color-warn: #f5b84b;
+  /* Archive calendar: a day's average score per position, in the share-grid colours. */
+  --color-tier-green: #3ddc84;
+  --color-tier-yellow: #f2cf4a;
+  --color-tier-orange: #f39a3d;
+  --color-tier-red: #ef6461;
+  --color-tier-black: #343b48;
 
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;

@@ -12,9 +12,13 @@ interface Props {
   onOpen: (i: number) => void;
   onShared: (msg: string) => void;
   animate: boolean;
+  /** Set when this day ended while the player was finishing it, or for an archive day: offer today's puzzle instead of a countdown. */
+  onNewDay?: (() => void) | null;
+  /** Played from the archive: ranked against the day's live players without counting. */
+  archive?: boolean;
 }
 
-export function Results({ number, results, total, percentile, players, onOpen, onShared, animate }: Props) {
+export function Results({ number, results, total, percentile, players, onOpen, onShared, animate, onNewDay, archive = false }: Props) {
   // Arriving from "See results" (the button is gone): put focus on this screen so Tab continues from here.
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -61,7 +65,7 @@ export function Results({ number, results, total, percentile, players, onOpen, o
       className="mx-auto flex w-full max-w-lg flex-col items-center px-4 pb-16 outline-none animate-fade-up"
       data-testid="results"
     >
-      <div className="mt-4 text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">Today's score</div>
+      <div className="mt-4 text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">{archive ? `Puzzle #${number}` : "Today's score"}</div>
       <div className="mt-1 flex items-baseline gap-2">
         <span className="tnum text-7xl leading-none font-bold" data-testid="total">
           {shown}
@@ -72,7 +76,15 @@ export function Results({ number, results, total, percentile, players, onOpen, o
         {scores.map(emojiFor).join("")}
       </div>
       <p className="mt-3 min-h-6 text-[15px] text-muted" data-testid="percentile">
-        {players === 1 ? (
+        {archive ? (
+          percentile !== null ? (
+            <>
+              You'd have beaten <span className="tnum font-semibold text-text">{percentile}%</span> of players on the day
+            </>
+          ) : (
+            "Archive play: not counted in the day's stats"
+          )
+        ) : players === 1 ? (
           <span className="font-semibold text-text">First to finish today!</span>
         ) : percentile !== null ? (
           <>
@@ -126,12 +138,23 @@ export function Results({ number, results, total, percentile, players, onOpen, o
         Share
       </button>
 
-      <div className="mt-8 text-center">
-        <div className="text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">Next puzzle in</div>
-        <div className="tnum mt-1 text-2xl font-semibold" data-testid="countdown">
-          {formatCountdown(left)}
+      {onNewDay ? (
+        <button
+          type="button"
+          onClick={onNewDay}
+          data-testid="new-day"
+          className="mt-8 h-11 rounded-lg border border-border bg-panel px-6 font-semibold hover:bg-panel-2"
+        >
+          Play today's puzzle
+        </button>
+      ) : (
+        <div className="mt-8 text-center">
+          <div className="text-[11px] font-semibold tracking-[0.18em] text-muted uppercase">Next puzzle in</div>
+          <div className="tnum mt-1 text-2xl font-semibold" data-testid="countdown">
+            {formatCountdown(left)}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

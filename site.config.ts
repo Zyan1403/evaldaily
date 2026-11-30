@@ -4,6 +4,8 @@ export const site = {
   name: "evaldaily",
   // The header shows the name in two colours: the board's light and dark squares.
   wordmark: ["eval", "daily"],
+  // How the name is written in the share text.
+  shareName: "EvalDaily",
   url: "https://evaldaily.com",
   launchDate: "2026-12-01", // puzzle #1
   scoring: {

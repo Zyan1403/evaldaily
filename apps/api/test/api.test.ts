@@ -56,11 +56,12 @@ describe("GET /api/daily", () => {
     for (const leak of ["eval", "pv", "phase", "e2e4", "lichess", "310", "520"]) expect(text).not.toContain(leak);
   });
 
-  it("enforces the date window", async () => {
+  it("serves the archive but never the future", async () => {
     expect((await get(`/daily?date=${addDays(TODAY, -1)}`)).status).toBe(200);
+    expect((await get(`/daily?date=${addDays(TODAY, -3)}`)).status).toBe(200); // archive
     expect((await get(`/daily?date=${addDays(TODAY, 1)}`)).status).toBe(404); // servable, but nothing seeded
-    expect((await get(`/daily?date=${addDays(TODAY, -3)}`)).status).toBe(403);
     expect((await get(`/daily?date=${addDays(TODAY, 3)}`)).status).toBe(403);
+    expect((await get("/daily?date=1999-12-31")).status).toBe(403); // before launch
   });
 
   it("validates the date", async () => {
@@ -157,6 +158,53 @@ describe("POST /api/guess", () => {
     // The first finisher's standing updates once others have finished.
     const later = (await (await get(`/daily/summary?date=${date}&deviceId=${weak.d}`)).json()) as SummaryResponse;
     expect(later).toMatchObject({ percentile: 0, players: 3 });
+  });
+});
+
+describe("archive plays", () => {
+  const ARCHIVE = addDays(TODAY, -3);
+  const count = (id: string) => DB.prepare("SELECT count FROM position_stats WHERE position_id = ?").bind(id).first();
+  const histTotal = async (date: string) =>
+    (await DB.prepare("SELECT coalesce(sum(count), 0) AS n FROM daily_histogram WHERE date = ?").bind(date).first<{ n: number }>())!.n;
+
+  it("are scored but never counted, even if the client claims a live play on an old day", async () => {
+    const d = device();
+    const r = await (await post({ positionId: `${ARCHIVE}-1`, deviceId: d, guessCp: 40, archive: true })).json() as GuessResult;
+    expect(r.score).toBe(100);
+    await guess(`${ARCHIVE}-2`, d, 0); // no flag, but three days old: still an archive guess
+    expect(await count(`${ARCHIVE}-1`)).toBeNull();
+    expect(await count(`${ARCHIVE}-2`)).toBeNull();
+  });
+
+  it("on a live day with the flag, leave the averages and histogram alone and rank against live players", async () => {
+    const date = addDays(TODAY, -1);
+    const playDay = async (archive: boolean, guesses: number[]) => {
+      const d = device();
+      let last: GuessResult | undefined;
+      for (const [i, g] of guesses.entries()) {
+        const res = await post({ positionId: `${date}-${i + 1}`, deviceId: d, guessCp: g, archive });
+        last = (await res.json()) as GuessResult;
+      }
+      return { d, last: last! };
+    };
+    const before = (await count(`${date}-4`)) as { count: number } | null;
+    const lone = await playDay(true, EVALS);
+    expect(lone.last.dailyTotal).toBe(500);
+    expect(lone.last.percentile).toBeUndefined(); // nobody live to compare with
+    expect(lone.last.players).toBe(await histTotal(date));
+    expect(await count(`${date}-4`)).toEqual(before);
+
+    const liveWeak = await playDay(false, [-500, 500, 500, -500, -500]);
+    expect(liveWeak.last.players).toBe(1);
+    const histBefore = await histTotal(date);
+    const late = await playDay(true, EVALS);
+    expect(late.last).toMatchObject({ dailyTotal: 500, percentile: 100, players: 1 });
+    expect(await histTotal(date)).toBe(histBefore);
+
+    const summary = (await (await get(`/daily/summary?date=${date}&deviceId=${late.d}`)).json()) as SummaryResponse;
+    expect(summary).toMatchObject({ dailyTotal: 500, percentile: 100, players: 1, archive: true });
+    const liveSummary = (await (await get(`/daily/summary?date=${date}&deviceId=${liveWeak.d}`)).json()) as SummaryResponse;
+    expect(liveSummary.archive).toBe(false);
   });
 });
 

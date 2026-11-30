@@ -66,6 +66,7 @@ Notes:
 curl https://<site>/api/health                         # {"ok":true,...,"db":"ok"}
 curl "https://<site>/api/daily?date=<today UTC>"       # 200 with 5 positions (or 404 before launch)
 curl "https://<site>/api/daily?date=<a week ahead>"    # 403: future days are locked
+curl "https://<site>/api/daily?date=<a past day>"      # 200: the archive (any day from launch on)
 ```
 
 Optional and free: Cloudflare Web Analytics (cookieless). Turn it on from the dashboard.

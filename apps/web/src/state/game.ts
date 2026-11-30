@@ -8,6 +8,8 @@ export type Status = "loading" | "error" | "missing" | "ready";
 interface GameState {
   status: Status;
   date: string;
+  /** Playing a past day from the archive. */
+  archive: boolean;
   daily: DailyResponse | null;
   record: DayRecord;
   drafts: Record<string, number>;
@@ -17,7 +19,7 @@ interface GameState {
   reviewIndex: number | null;
   toast: { id: number; text: string } | null;
 
-  load(date: string): Promise<void>;
+  load(date: string, archive?: boolean): Promise<void>;
   setDraft(positionId: string, cp: number): void;
   submit(): Promise<void>;
   next(): void;
@@ -47,6 +49,7 @@ function finalize(record: DayRecord, result: GuessResult, count: number): DayRec
 export const useGame = create<GameState>((set, get) => ({
   status: "loading",
   date: "",
+  archive: false,
   daily: null,
   record: emptyRecord(""),
   drafts: {},
@@ -56,8 +59,8 @@ export const useGame = create<GameState>((set, get) => ({
   reviewIndex: null,
   toast: null,
 
-  async load(date) {
-    set({ status: "loading", date, submitError: false, reviewIndex: null });
+  async load(date, archive = false) {
+    set({ status: "loading", date, archive, submitError: false, reviewIndex: null });
     let daily: DailyResponse | null;
     try {
       const api = await getApi();
@@ -71,7 +74,8 @@ export const useGame = create<GameState>((set, get) => ({
       return;
     }
     daily.positions.sort((a, b) => a.slot - b.slot);
-    let record = loadRecord(date) ?? emptyRecord(date);
+    // A day started live keeps counting as live even when resumed from the archive later.
+    let record = loadRecord(date) ?? emptyRecord(date, archive);
 
     // Lost localStorage? Rebuild from the server if it knows this device.
     if (record.results.length === 0 && !record.pending) {
@@ -91,6 +95,9 @@ export const useGame = create<GameState>((set, get) => ({
             percentile: summary.percentile,
             players: summary.players,
           };
+          // A finished day: the server knows whether it was played live (that decides streaks).
+          if (completed && summary.archive) record.archive = true;
+          else if (completed) delete record.archive;
           saveRecord(record);
         }
       } catch {
@@ -139,7 +146,8 @@ export const useGame = create<GameState>((set, get) => ({
     set({ record: pendingRecord, submitting: true, submitError: false });
     try {
       const api = await getApi();
-      const result = await api.postGuess({ positionId: pos.id, deviceId: getDeviceId(), guessCp });
+      const req = { positionId: pos.id, deviceId: getDeviceId(), guessCp, ...(record.archive ? { archive: true } : {}) };
+      const result = await api.postGuess(req);
       const next = finalize(get().record, result, daily.positions.length);
       saveRecord(next);
       set({ record: next, submitting: false });
@@ -172,7 +180,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
 
   async resetDay() {
-    const { date } = get();
+    const { date, archive } = get();
     clearRecord(date);
     if (import.meta.env.VITE_API_MODE === "mock") {
       const m = await import("../lib/mockApi");
@@ -181,7 +189,7 @@ export const useGame = create<GameState>((set, get) => ({
       resetDeviceId();
     }
     set({ drafts: {}, view: "play" });
-    await get().load(date);
+    await get().load(date, archive);
   },
 }));
 

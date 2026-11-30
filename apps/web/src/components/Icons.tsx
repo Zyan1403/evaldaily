@@ -41,6 +41,13 @@ export const MenuIcon = ({ className }: P) => (
     <path d="M4 7h16M4 12h16M4 17h16" />
   </svg>
 );
+export const HelpIcon = ({ className }: P) => (
+  <svg {...base} width={20} height={20} className={className}>
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M9.4 9.2a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 4" />
+    <path d="M12 17.3h.01" strokeWidth={2.8} />
+  </svg>
+);
 export const CloseIcon = ({ className }: P) => (
   <svg {...base} width={20} height={20} className={className}>
     <path d="M6 6l12 12M18 6L6 18" />

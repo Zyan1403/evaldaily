@@ -29,8 +29,15 @@ test("no axe violations across the screens", async ({ page }) => {
   await expect(page.getByTestId("results")).toBeVisible();
   await page.waitForTimeout(2000);
   await axe(page, "results");
-  await page.getByRole("button", { name: /menu/i }).click();
-  await axe(page, "menu");
+  await page.getByRole("button", { name: "Help" }).click();
+  await axe(page, "help");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Archive and stats" }).click();
+  await expect(page.getByTestId("sidebar")).toBeVisible();
+  await axe(page, "archive");
+  await page.getByTestId("day-2026-12-03").click();
+  await expect(page.getByTestId("guess-input")).toBeVisible();
+  await axe(page, "archive play");
   await page.goto("/?date=2026-12-11&down");
   await expect(page.getByText("Can't reach the server")).toBeVisible();
   await axe(page, "error");
@@ -44,7 +51,8 @@ test("a full day is playable with the keyboard alone", async ({ page }) => {
   await page.evaluate(() => localStorage.clear());
   await page.goto("/?date=2026-12-15");
   await expect(page.getByTestId("board")).toHaveAttribute("aria-label", /^Board\. (White|Black) to move\. White: .*King/);
-  await page.keyboard.press("Tab"); // menu
+  await page.keyboard.press("Tab"); // archive
+  await page.keyboard.press("Tab"); // help
   await page.keyboard.press("Tab"); // eval bar
   await expect(page.getByTestId("eval-bar")).toBeFocused();
   for (let i = 0; i < 5; i++) {

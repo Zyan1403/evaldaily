@@ -12,6 +12,7 @@ import {
   localMidnight,
   formatEval,
   isIsoDate,
+  isLiveDate,
   isServableDate,
   normalizeGuessCp,
   parseEvalInput,
@@ -136,7 +137,7 @@ describe("scoring", () => {
 
 describe("share text", () => {
   it("formats the grid and total", () => {
-    expect(shareText(42, [95, 75, 92, 50, 20])).toBe(`${site.name} #42 ♟️ 332/500\n🟩🟨🟩🟧🟥\n${site.url}`);
+    expect(shareText(42, [95, 75, 92, 50, 20])).toBe(`EvalDaily #42♟️\n332\n🟩🟨🟩🟧🟥\n${site.url}`);
   });
 });
 
@@ -230,14 +231,23 @@ describe("dates", () => {
     expect(puzzleNumber(addDays(site.launchDate, 41))).toBe(42);
   });
 
-  it("serves only [utc today − 1, utc today + 1]", () => {
+  it("serves launch day through utc today + 1 (the archive), never later", () => {
     const now = new Date("2026-12-10T12:00:00Z");
-    expect(isServableDate("2026-12-09", now)).toBe(true);
-    expect(isServableDate("2026-12-10", now)).toBe(true);
+    expect(isServableDate(site.launchDate, now)).toBe(true);
+    expect(isServableDate("2026-12-08", now)).toBe(true);
     expect(isServableDate("2026-12-11", now)).toBe(true);
-    expect(isServableDate("2026-12-08", now)).toBe(false);
     expect(isServableDate("2026-12-12", now)).toBe(false);
+    expect(isServableDate(addDays(site.launchDate, -1), now)).toBe(false);
+    expect(isServableDate("2026-12-05", now, "2026-12-06")).toBe(false);
     expect(isServableDate("nope", now)).toBe(false);
+  });
+
+  it("treats only [utc today − 1, utc today + 1] as live", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    expect(isLiveDate("2026-12-09", now)).toBe(true);
+    expect(isLiveDate("2026-12-11", now)).toBe(true);
+    expect(isLiveDate("2026-12-08", now)).toBe(false);
+    expect(isLiveDate("2026-12-12", now)).toBe(false);
   });
 
   it("formats countdowns", () => {
