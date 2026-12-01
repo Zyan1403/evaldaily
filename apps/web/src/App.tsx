@@ -194,6 +194,7 @@ export function App() {
           g.openReview(i);
         }}
         onShared={(m) => g.showToast(m)}
+        onArchive={() => setPanel("archive")}
         animate={animateResults}
         archive={day.archive}
         onNewDay={

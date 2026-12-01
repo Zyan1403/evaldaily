@@ -53,6 +53,12 @@ export const CloseIcon = ({ className }: P) => (
     <path d="M6 6l12 12M18 6L6 18" />
   </svg>
 );
+export const CopyIcon = ({ className }: P) => (
+  <svg {...base} className={className}>
+    <rect x="9" y="9" width="12" height="12" rx="2" />
+    <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+  </svg>
+);
 export const ShareIcon = ({ className }: P) => (
   <svg {...base} className={className}>
     <path d="M12 3v12" />

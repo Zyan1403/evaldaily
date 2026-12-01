@@ -1,7 +1,7 @@
 import { emojiFor, formatCountdown, formatEval, msUntilLocalMidnight, shareText, type GuessResult } from "@evalio/shared";
 import { useCountUp, useNow } from "../lib/hooks";
 import { useEffect, useRef } from "react";
-import { ChevronRight, ShareIcon } from "./Icons";
+import { ChevronRight, CopyIcon, ShareIcon } from "./Icons";
 
 interface Props {
   number: number;
@@ -11,6 +11,8 @@ interface Props {
   players: number | null;
   onOpen: (i: number) => void;
   onShared: (msg: string) => void;
+  /** Open the archive side panel. */
+  onArchive: () => void;
   animate: boolean;
   /** Set when this day ended while the player was finishing it, or for an archive day: offer today's puzzle instead of a countdown. */
   onNewDay?: (() => void) | null;
@@ -18,7 +20,7 @@ interface Props {
   archive?: boolean;
 }
 
-export function Results({ number, results, total, percentile, players, onOpen, onShared, animate, onNewDay, archive = false }: Props) {
+export function Results({ number, results, total, percentile, players, onOpen, onShared, onArchive, animate, onNewDay, archive = false }: Props) {
   // Arriving from "See results" (the button is gone): put focus on this screen so Tab continues from here.
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -30,10 +32,10 @@ export function Results({ number, results, total, percentile, players, onOpen, o
   const scores = results.map((r) => r.score);
   const max = results.length * 100;
 
+  /** The system share sheet where there is one; otherwise (or if it fails) the clipboard. */
   async function share() {
     const text = shareText(number, scores);
-    const coarse = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
-    if (coarse && typeof navigator.share === "function") {
+    if (typeof navigator.share === "function") {
       try {
         await navigator.share({ text });
         return;
@@ -41,6 +43,11 @@ export function Results({ number, results, total, percentile, players, onOpen, o
         if ((err as Error)?.name === "AbortError") return;
       }
     }
+    await copy();
+  }
+
+  async function copy() {
+    const text = shareText(number, scores);
     try {
       await navigator.clipboard.writeText(text);
       onShared("Copied!");
@@ -128,15 +135,37 @@ export function Results({ number, results, total, percentile, players, onOpen, o
         ))}
       </ol>
 
-      <button
-        type="button"
-        onClick={share}
-        data-testid="share"
-        className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-accent text-base font-bold text-accent-ink shadow-[0_6px_24px_-8px_rgba(61,220,132,0.6)] transition hover:bg-accent-strong active:scale-[0.99]"
-      >
-        <ShareIcon />
-        Share
-      </button>
+      <div className="mt-6 flex w-full gap-3">
+        <button
+          type="button"
+          onClick={copy}
+          data-testid="copy"
+          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-accent text-base font-bold text-accent-ink shadow-[0_6px_24px_-8px_rgba(61,220,132,0.6)] transition hover:bg-accent-strong active:scale-[0.99]"
+        >
+          <CopyIcon />
+          Copy result
+        </button>
+        <button
+          type="button"
+          onClick={share}
+          data-testid="share"
+          className="flex h-12 items-center justify-center gap-2 rounded-lg border border-border bg-panel px-5 text-base font-semibold transition hover:bg-panel-2 active:scale-[0.99]"
+        >
+          <ShareIcon />
+          Share
+        </button>
+      </div>
+      <p className="mt-3 text-sm text-muted">
+        or check out the{" "}
+        <button
+          type="button"
+          onClick={onArchive}
+          data-testid="results-archive"
+          className="font-semibold text-accent underline underline-offset-2 hover:text-accent-strong"
+        >
+          Archive
+        </button>
+      </p>
 
       {onNewDay ? (
         <button

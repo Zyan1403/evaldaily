@@ -56,11 +56,20 @@ test("plays a full day and shares the result", async ({ page, context, browserNa
       (window as unknown as { __copied: string }).__copied = t;
     };
   });
-  await page.getByTestId("share").click();
+  await page.getByTestId("copy").click();
   await expect(page.getByText("Copied!")).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
   expect(copied).toBe(shareText(5, scores));
   expect(copied).toBe(`EvalDaily #5♟️\n${total}\n${scores.map(emojiFor).join("")}\n${site.url}`);
+
+  // Share falls back to the clipboard without a share sheet.
+  await page.evaluate(() => ((window as unknown as { __copied: string }).__copied = ""));
+  await page.getByTestId("share").click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __copied: string }).__copied)).toBe(copied);
+
+  // "or check out the Archive" opens the side panel.
+  await page.getByTestId("results-archive").click();
+  await expect(page.getByTestId(`day-${DATE}`)).toBeVisible();
 });
 
 test("resumes mid-game after a refresh", async ({ page }) => {
