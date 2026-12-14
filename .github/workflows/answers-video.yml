@@ -72,4 +72,4 @@ jobs:
 
       - name: Remove decrypted answers
         if: always()
-        run: rm -rf pipeline/output
+        run: sudo rm -rf pipeline/output  # files were written by root inside Docker
