@@ -2,6 +2,8 @@
 
   python -m evalio_pipeline generate --month 2026-12 [--profile dev] [--seed N] [--days N] [--out DIR]
   python -m evalio_pipeline preview  --month 2026-12 [--out DIR]
+  python -m evalio_pipeline notes-facts --month 2026-12 [--from 2026-12-07] [--to 2026-12-07]
+  python -m evalio_pipeline notes-check --month 2026-12 [--from …] [--to …]
 """
 
 from __future__ import annotations
@@ -202,12 +204,45 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--month", required=True)
     p.add_argument("--profile")
     p.add_argument("--out")
+    for name, text in (("notes-facts", "print checkable facts for writing video notes"),
+                       ("notes-check", "validate pipeline/output/<month>-notes.json against the month")):
+        n = sub.add_parser(name, help=text)
+        n.add_argument("--month", required=True)
+        n.add_argument("--from", dest="date_from", help="first date, YYYY-MM-DD")
+        n.add_argument("--to", dest="date_to", help="last date, YYYY-MM-DD")
     args = ap.parse_args(argv)
     if args.cmd == "generate":
         generate(args)
-    else:
+    elif args.cmd == "preview":
         preview(args)
+    else:
+        return notes_cmd(args)
     return 0
+
+
+def notes_cmd(args: argparse.Namespace) -> int:
+    from . import notes
+
+    out_dir = PIPELINE_DIR / "output"
+    month = json.loads((out_dir / f"{args.month}.json").read_text(encoding="utf-8"))
+    if args.cmd == "notes-facts":
+        for day in month["days"]:
+            if (args.date_from or "") <= day["date"] <= (args.date_to or "9999"):
+                print(f"\n######## {day['date']} #{day['number']}")
+                for p in sorted(day["positions"], key=lambda p: p["slot"]):
+                    print("\n" + notes.facts(p))
+        return 0
+    path = out_dir / f"{args.month}-notes.json"
+    if not path.exists():
+        log(f"{path} not found")
+        return 1
+    errors, warnings = notes.check(month, json.loads(path.read_text(encoding="utf-8")), args.date_from, args.date_to)
+    for w in warnings:
+        log(f"warning: {w}")
+    for e in errors:
+        log(f"error: {e}")
+    print(f"{path.name}: {len(errors)} error(s), {len(warnings)} warning(s)")
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":

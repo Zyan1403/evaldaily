@@ -53,6 +53,41 @@ Notes:
 - Each month's games and positions are excluded from later months automatically, as long as earlier months'
   JSON files stay in `pipeline/output/`. Keep them (back them up somewhere private).
 
+## Daily answers video (TikTok)
+
+A 1080×1920, 30 fps, ~47 s MP4 explaining one day's boards. It contains answers, so it is written to
+`pipeline/output/videos/` (gitignored). Post it once the day is over.
+
+1. **Notes**: write `pipeline/output/<month>-notes.json`, one entry per position id:
+   `{ "head": "…<br><em>…</em>", "sub": "≤ ~115 chars", "arrows": [["e2","e4","g"]], "highlights": ["d6"] }`.
+   `head` and `sub` may use `<em>` (green), `<span class="r">` (red) and `<br>`. Base every claim on what the board
+   and the PV actually show. The renderer refuses to start if a position has no notes or a note doesn't fit the frame.
+   - Facts to write from (material, castling, loose pieces, passed pawns, what each PV move takes):
+     `docker compose run --rm pipeline notes-facts --month 2026-12 --from 2026-12-07 --to 2026-12-07`
+   - Check the file (first green arrow = best move, other green arrows in the PV, red arrows = real attacks,
+     no missing positions): `docker compose run --rm pipeline notes-check --month 2026-12`
+2. **Render** (Docker, about 2–3 minutes):
+   `docker compose run --rm --build video --date 2026-12-07`  [`make video DATE=2026-12-07`]
+   Add `--label yesterday` or `--label dated` (`LABEL=…`) to override the default, which is "yesterday" when the
+   date is yesterday in America/Toronto and "dated" otherwise.
+   Output: `pipeline/output/videos/evaldaily-day7-dec7-answers.mp4`.
+
+### From your phone (GitHub Actions, emailed to you)
+
+GitHub app → the evaldaily repo → Actions → **Answers video** → Run workflow. Leave the date blank for
+yesterday (Toronto time), or type one. About 5 minutes later the MP4 arrives by email. If it fails, GitHub
+notifies you and the run's log says why (usually: that month isn't in the vault, or a day has no notes).
+
+The runner can't see `pipeline/output/`, so each month's positions and notes are committed **encrypted** in
+`video/vault/`. After generating a month and writing its notes:
+`bash video/vault.sh encrypt 2027-01`, then commit `video/vault/`. Re-run it whenever the notes change.
+
+One-time setup (done once; the key lives in `~/.evaldaily-video-key`, back it up somewhere private):
+- `bash video/vault.sh keygen`, then `gh secret set VIDEO_KEY < ~/.evaldaily-video-key`
+- `gh secret set MAIL_ADDRESS` (your Gmail; sender and recipient)
+- `gh secret set MAIL_APP_PASSWORD`: a Google app password (Google Account → Security → 2-Step Verification
+  → App passwords), not your normal password.
+
 ## Switching to a custom domain
 
 1. Add the domain to Cloudflare, then in the dashboard go to Workers & Pages → `evalio` → Settings →

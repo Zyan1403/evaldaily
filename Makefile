@@ -1,7 +1,7 @@
 # evaldaily task runner. Run from the repo root (WSL2 shell or Git Bash).
 MONTH ?=
 
-.PHONY: dev down test test-e2e typecheck lint generate preview fixture seed-local seed-dev seed-remote deploy
+.PHONY: dev down test test-e2e typecheck lint generate preview fixture seed-local seed-dev seed-remote deploy video
 
 dev:            ## start web (:5173) + api (:8787) in Docker
 	docker compose up --build
@@ -35,6 +35,9 @@ seed-local:     ## make seed-local MONTH=2026-12 -> real month into the Docker d
 
 seed-dev:       ## dev fixture month (apps/api/fixtures/dev-2026-12.sql) into the Docker dev DB
 	docker compose run --rm --no-deps api sh -c "cd apps/api && pnpm exec wrangler d1 migrations apply DB --local && pnpm exec wrangler d1 execute DB --local --file fixtures/dev-2026-12.sql"
+
+video:          ## make video DATE=2026-12-07 [LABEL=yesterday|dated] -> pipeline/output/videos/*.mp4 (contains answers)
+	docker compose run --rm --build video --date $(DATE) $(if $(LABEL),--label $(LABEL))
 
 seed-remote:    ## make seed-remote MONTH=2026-12 (M5)
 	cd apps/api && pnpm exec wrangler d1 execute DB --remote --file ../../pipeline/output/$(MONTH).sql

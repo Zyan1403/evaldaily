@@ -1,0 +1,75 @@
+# Render one day's answers video and email it. Run it from the GitHub app: Actions → Answers video → Run workflow.
+# Secrets: VIDEO_KEY (decrypts video/vault/), MAIL_ADDRESS (Gmail, sender and recipient), MAIL_APP_PASSWORD.
+name: Answers video
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Day to render, YYYY-MM-DD (leave blank for yesterday, Toronto time)"
+        required: false
+        default: ""
+      label:
+        description: "Wording (auto = 'Yesterday's' when the day is yesterday, else the date)"
+        type: choice
+        options: [auto, yesterday, dated]
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  group: answers-video
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the date
+        id: day
+        env:
+          INPUT_DATE: ${{ inputs.date }}
+        run: |
+          d="$(echo "$INPUT_DATE" | tr -d ' ')"
+          [ -n "$d" ] || d="$(TZ=America/Toronto date -d yesterday +%F)"
+          if ! [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::Date must look like 2026-12-08, got '$INPUT_DATE'"; exit 1
+          fi
+          echo "date=$d" >> "$GITHUB_OUTPUT"
+          echo "month=${d:0:7}" >> "$GITHUB_OUTPUT"
+          echo "Rendering $d"
+
+      - name: Decrypt the month's positions and notes
+        env:
+          EVALDAILY_VIDEO_KEY: ${{ secrets.VIDEO_KEY }}
+        run: bash video/vault.sh decrypt "${{ steps.day.outputs.month }}"
+
+      - name: Build the renderer
+        run: docker build -q -t evaldaily-video video
+
+      - name: Render
+        env:
+          DAY: ${{ steps.day.outputs.date }}
+          LABEL: ${{ inputs.label }}
+        run: |
+          args=(--date "$DAY")
+          [ "$LABEL" = "auto" ] || args+=(--label "$LABEL")
+          docker run --rm --ipc=host -v "$PWD:/repo" evaldaily-video "${args[@]}"
+
+      - name: Email it
+        env:
+          MAIL_ADDRESS: ${{ secrets.MAIL_ADDRESS }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+        run: |
+          shopt -s nullglob
+          files=(pipeline/output/videos/*.mp4)
+          [ ${#files[@]} -eq 1 ] || { echo "::error::expected one video, found ${#files[@]}"; exit 1; }
+          python3 video/send_email.py "${files[0]}"
+
+      - name: Remove decrypted answers
+        if: always()
+        run: rm -rf pipeline/output
