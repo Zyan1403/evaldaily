@@ -55,6 +55,13 @@ services:
       - ./site.config.ts:/site.config.ts:ro
     working_dir: /pipeline
 
+  video:
+    build: ./video
+    profiles: ["tools"]          # `docker compose run --rm video --date 2026-12-07 [--label yesterday|dated]`
+    volumes:
+      - .:/repo                  # reads pipeline/output/<month>.json + notes, writes pipeline/output/videos/
+    ipc: host                    # Chromium needs more shared memory than Docker's 64 MB default
+
 volumes:
   pnpm-store:
   nm-root:

@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Rendered by video/make.ts inside Docker. Layout is in absolute 1080×1920 px; nothing animates on its own:
+     make.ts calls setup(data) once, then render(sceneIndex, t) for every frame. -->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body {
+    font-family: "Inter Variable", sans-serif;
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    background: var(--bg);
+    color: var(--text);
+  }
+  #stage {
+    position: absolute; inset: 0;
+    background-image:
+      radial-gradient(ellipse 620px 520px at 540px 900px, color-mix(in srgb, var(--accent) 7%, transparent), transparent),
+      linear-gradient(to right, rgb(255 255 255 / 0.022) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.022) 1px, transparent 1px);
+    background-size: 100% 100%, 48px 48px, 48px 48px;
+  }
+  .scene { position: absolute; inset: 0; display: none; }
+  .abs { position: absolute; }
+  .center { left: 120px; width: 840px; text-align: center; }
+  .wm-a { color: var(--sq-light); }
+  .wm-b { color: var(--sq-dark); }
+  em { font-style: normal; color: var(--accent); }
+  .r { color: var(--tier-red); }
+  .muted { color: var(--muted); }
+
+  /* Intro */
+  #i-wm { top: 760px; font-size: 104px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
+  #i-wm .num { color: var(--text); }
+  #i-title { top: 900px; font-size: 62px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.12; }
+  #i-cap { top: 1060px; font-size: 32px; line-height: 1.45; color: var(--muted); }
+
+  /* Board segment */
+  #b-wm { top: 168px; font-size: 62px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
+  #b-hdr { top: 254px; font-size: 27px; font-weight: 600; letter-spacing: 0.16em; color: var(--muted); }
+  #b-hdr .k { color: var(--accent); }
+  #b-head {
+    top: 330px; height: 186px; display: flex; flex-direction: column; justify-content: flex-end;
+    font-size: 64px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.12;
+  }
+  #b-bar {
+    left: 170px; top: 540px; width: 56px; height: 720px; border-radius: 6px; overflow: hidden;
+    background: var(--bar-black); box-shadow: 0 0 0 2px rgb(255 255 255 / 0.05);
+  }
+  #b-fill { position: absolute; left: 0; width: 100%; background: linear-gradient(90deg, var(--bar-white), #c9ced5); }
+  #b-edge { position: absolute; left: 0; width: 100%; height: 5px; margin-top: -2.5px; background: var(--accent); }
+  #b-mid { position: absolute; left: 0; top: 359px; width: 100%; height: 2px; background: rgb(127 127 127 / 0.35); }
+  #b-marker {
+    right: calc(1080px - 160px); height: 46px; margin-top: -23px; padding: 0 12px; border-radius: 8px;
+    background: var(--accent); color: var(--accent-ink); font-size: 26px; font-weight: 800; line-height: 46px; white-space: nowrap;
+  }
+  #b-board { left: 240px; top: 540px; width: 720px; height: 720px; border-radius: 6px; overflow: hidden; }
+  .sq { position: absolute; width: 90px; height: 90px; }
+  .sq .co { position: absolute; z-index: 3; font-size: 17px; font-weight: 700; line-height: 1; } /* above pieces + highlights */
+  .sq .rk { left: 5px; top: 5px; }
+  .sq .fl { right: 5px; bottom: 4px; }
+  .pc { position: absolute; z-index: 1; width: 90px; height: 90px; }
+  .hl { position: absolute; width: 90px; height: 90px;
+        background: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: inset 0 0 0 6px var(--accent); }
+  #b-arrows { position: absolute; z-index: 2; inset: 0; width: 720px; height: 720px; }
+  #b-info { left: 170px; top: 1290px; width: 790px; height: 40px; display: flex; justify-content: space-between; align-items: center; font-size: 29px; white-space: nowrap; }
+  #b-stm { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+  #b-dot { width: 24px; height: 24px; border-radius: 50%; border: 2.5px solid var(--muted); }
+  #b-best b { color: var(--text); font-weight: 700; }
+  #b-sub { left: 170px; top: 1352px; width: 790px; font-size: 37px; line-height: 1.36; color: color-mix(in srgb, var(--text) 88%, var(--bg)); }
+
+  /* Outro */
+  #o-title { top: 470px; font-size: 62px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+  #o-rows { left: 180px; top: 600px; width: 720px; }
+  .row {
+    height: 92px; margin-bottom: 19px; padding: 0 30px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center;
+    background: var(--panel); box-shadow: inset 0 0 0 2px var(--border); font-size: 34px;
+  }
+  .row .l { color: var(--muted); }
+  .row .v { font-weight: 800; font-size: 40px; }
+  #o-line { top: 1160px; font-size: 34px; color: var(--muted); }
+  #o-url { top: 1270px; font-size: 80px; font-weight: 800; letter-spacing: -0.02em; color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="scene" id="intro">
+    <div class="abs center" id="i-wm"></div>
+    <div class="abs center" id="i-title"></div>
+    <div class="abs center" id="i-cap"></div>
+  </div>
+  <div class="scene" id="board">
+    <div class="abs center" id="b-wm"></div>
+    <div class="abs center" id="b-hdr"></div>
+    <div class="abs center" id="b-head"><div id="b-head-in"></div></div>
+    <div class="abs" id="b-bar"><div id="b-fill"></div><div id="b-mid"></div><div id="b-edge"></div></div>
+    <div class="abs" id="b-marker"></div>
+    <div class="abs" id="b-board"></div>
+    <div class="abs" id="b-info"><div id="b-stm"><div id="b-dot"></div><span id="b-stm-t"></span></div><div id="b-best"></div></div>
+    <div class="abs" id="b-sub"></div>
+  </div>
+  <div class="scene" id="outro">
+    <div class="abs center" id="o-title"></div>
+    <div class="abs" id="o-rows"></div>
+    <div class="abs center" id="o-line"></div>
+    <div class="abs center" id="o-url"></div>
+  </div>
+</div>
+<script src="page.js"></script>
+</body>
+</html>
