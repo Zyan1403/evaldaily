@@ -1,0 +1,59 @@
+# Publish a rendered answers video to Instagram as a Reel. Instagram's API has no drafts, so this is the
+# approval step: run "Answers video" first, check the emailed video, then run this from the GitHub app.
+# Secret: IG_ACCESS_TOKEN (see DEPLOY.md).
+name: Publish to Instagram
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Day to publish, YYYY-MM-DD (leave blank for yesterday, Toronto time)"
+        required: false
+        default: ""
+      caption:
+        description: "Caption (leave blank to use the one from the Answers video run; type \\n for a new line)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-instagram
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the rendered video
+        id: video
+        env:
+          INPUT_DATE: ${{ inputs.date }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d="$(echo "$INPUT_DATE" | tr -d ' ')"
+          [ -n "$d" ] || d="$(TZ=America/Toronto date -d yesterday +%F)"
+          [[ "$d" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::Date must look like 2026-12-08, got '$INPUT_DATE'"; exit 1; }
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=answers-video-$d" \
+            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty')"
+          if [ -z "$run_id" ]; then
+            echo "::error::No rendered video for $d. Run 'Answers video' for that date first (videos are kept 14 days)."; exit 1
+          fi
+          gh run download "$run_id" -n "answers-video-$d" -D share
+          echo "path=$(ls share/*.mp4)" >> "$GITHUB_OUTPUT"
+
+      - name: Caption override
+        if: ${{ inputs.caption != '' }}
+        env:
+          CAPTION: ${{ inputs.caption }}
+        run: python3 video/social.py caption "${{ steps.video.outputs.path }}" --text "$CAPTION"
+
+      - name: Publish the Reel
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python3 video/social.py instagram "${{ steps.video.outputs.path }}"
