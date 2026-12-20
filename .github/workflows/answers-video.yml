@@ -1,5 +1,12 @@
-# Render one day's answers video and email it. Run it from the GitHub app: Actions → Answers video → Run workflow.
-# Secrets: VIDEO_KEY (decrypts video/vault/), MAIL_ADDRESS (Gmail, sender and recipient), MAIL_APP_PASSWORD.
+# Render one day's answers video, email it, and upload drafts. Run it from the GitHub app:
+# Actions → Answers video → Run workflow. Then "Publish to Instagram" posts the same video when you're happy.
+#
+# Secrets (each platform is skipped until its secrets exist; see DEPLOY.md):
+#   VIDEO_KEY, MAIL_ADDRESS, MAIL_APP_PASSWORD               render + email
+#   YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN          YouTube (uploaded as private)
+#   TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_REFRESH_TOKEN   TikTok (sent to your inbox as a draft)
+#   IG_ACCESS_TOKEN                                           Instagram (renewed here, published by the other workflow)
+#   SECRETS_PAT                                               lets the workflow save renewed TikTok/Instagram logins
 name: Answers video
 
 on:
@@ -9,6 +16,18 @@ on:
         description: "Day to render, YYYY-MM-DD (leave blank for yesterday, Toronto time)"
         required: false
         default: ""
+      caption:
+        description: "Caption (leave blank for the standard one; type \\n for a new line)"
+        required: false
+        default: ""
+      youtube:
+        description: "Upload to YouTube as private"
+        type: boolean
+        default: true
+      tiktok:
+        description: "Send to TikTok drafts"
+        type: boolean
+        default: true
       label:
         description: "Wording (auto = 'Yesterday's' when the day is yesterday, else the date)"
         type: choice
@@ -25,7 +44,7 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -60,16 +79,57 @@ jobs:
           [ "$LABEL" = "auto" ] || args+=(--label "$LABEL")
           docker run --rm --ipc=host -v "$PWD:/repo" evaldaily-video "${args[@]}"
 
-      - name: Email it
+      - name: Caption
+        id: video
         env:
-          MAIL_ADDRESS: ${{ secrets.MAIL_ADDRESS }}
-          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+          CAPTION: ${{ inputs.caption }}
         run: |
           shopt -s nullglob
           files=(pipeline/output/videos/*.mp4)
           [ ${#files[@]} -eq 1 ] || { echo "::error::expected one video, found ${#files[@]}"; exit 1; }
-          python3 video/send_email.py "${files[0]}"
+          sudo chown -R "$(id -u):$(id -g)" pipeline/output
+          mkdir -p share && cp "${files[0]}" share/
+          v="share/$(basename "${files[0]}")"
+          python3 video/social.py caption "$v" --text "$CAPTION"
+          echo "path=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Email it
+        env:
+          MAIL_ADDRESS: ${{ secrets.MAIL_ADDRESS }}
+          MAIL_APP_PASSWORD: ${{ secrets.MAIL_APP_PASSWORD }}
+        run: python3 video/send_email.py "${{ steps.video.outputs.path }}"
+
+      - name: Keep the video for "Publish to Instagram"
+        uses: actions/upload-artifact@v4
+        with:
+          name: answers-video-${{ steps.day.outputs.date }}
+          path: share/
+          retention-days: 14
+
+      - name: YouTube (private)
+        if: ${{ !cancelled() && steps.video.outcome == 'success' && inputs.youtube }}
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 video/social.py youtube "${{ steps.video.outputs.path }}"
+
+      - name: TikTok (draft)
+        if: ${{ !cancelled() && steps.video.outcome == 'success' && inputs.tiktok }}
+        env:
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          SECRETS_PAT: ${{ secrets.SECRETS_PAT }}
+        run: python3 video/social.py tiktok "${{ steps.video.outputs.path }}"
+
+      - name: Renew the Instagram login
+        if: ${{ !cancelled() }}
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          SECRETS_PAT: ${{ secrets.SECRETS_PAT }}
+        run: python3 video/social.py ig-refresh
 
       - name: Remove decrypted answers
         if: always()
-        run: sudo rm -rf pipeline/output  # files were written by root inside Docker
+        run: sudo rm -rf pipeline/output share  # files were written by root inside Docker

@@ -27,7 +27,11 @@ def main() -> int:
     msg["From"] = address
     msg["To"] = address
     msg["Subject"] = f"evaldaily answers video {what}"
-    msg.set_content(f"Attached: {video.name} ({video.stat().st_size / 1e6:.1f} MB).\n")
+    body = f"Attached: {video.name} ({video.stat().st_size / 1e6:.1f} MB).\n"
+    caption = video.with_name("caption.txt")  # written by video/social.py caption
+    if caption.exists():
+        body += f"\nCaption (copy for TikTok):\n\n{caption.read_text(encoding='utf-8')}\n"
+    msg.set_content(body)
     msg.add_attachment(video.read_bytes(), maintype="video", subtype="mp4", filename=video.name)
 
     with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as s:
