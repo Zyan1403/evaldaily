@@ -36,7 +36,7 @@ export function LineViewer({ fen, pvSan, ply, maxPly, onPly }: Props) {
   const sans = pvSan.slice(0, maxPly);
 
   return (
-    <div className="rounded-lg border border-border bg-panel/70 p-3">
+    <div className="rounded-lg border border-accent/60 bg-panel/70 p-3 shadow-[0_0_22px_-6px_rgba(61,220,132,0.55)]">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">Engine line</span>
         <div className="flex gap-1">

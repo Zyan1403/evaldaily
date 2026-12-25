@@ -8,6 +8,8 @@ interface Props {
   fen: string;
   orientation: "white" | "black";
   lastMove?: { from: string; to: string } | null;
+  /** The engine's best move, drawn as a green arrow. */
+  bestMove?: { from: string; to: string } | null;
 }
 
 const LIGHT = "#cdd5c8";
@@ -20,7 +22,7 @@ const LAST_MOVE: CSSProperties = { boxShadow: "inset 0 0 0 100px rgba(61, 220, 1
  * Static board. Right-drag draws arrows (built in), right-click highlights squares,
  * left-click clears both. Remount with a new `key` to clear on position change.
  */
-export function Board({ id, fen, orientation, lastMove }: Props) {
+export function Board({ id, fen, orientation, lastMove, bestMove }: Props) {
   const [highlights, setHighlights] = useState<Set<string>>(() => new Set());
   const reduced = usePrefersReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -95,6 +97,7 @@ export function Board({ id, fen, orientation, lastMove }: Props) {
             arrowStartOffset: 0,
           },
           squareStyles,
+          arrows: bestMove ? [{ startSquare: bestMove.from, endSquare: bestMove.to, color: "#3ddc84" }] : [],
           onSquareRightClick: ({ square }) =>
             setHighlights((h) => {
               const n = new Set(h);
