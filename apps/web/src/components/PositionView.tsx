@@ -161,7 +161,7 @@ export function PositionView(props: Props) {
             />
           </div>
           <div className="board-size aspect-square">
-            <Board key={position.id} id={position.id} fen={step.fen} orientation={orientation} lastMove={step.lastMove} />
+            <Board key={position.id} id={position.id} fen={step.fen} orientation={orientation} lastMove={step.lastMove} bestMove={ply === 0 ? (line[1]?.lastMove ?? null) : null} />
           </div>
         </div>
 
